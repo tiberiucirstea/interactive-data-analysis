@@ -1,0 +1,126 @@
+# WRK — Browser Worker Computation
+
+> Status: **M1 draft** — problem, alternatives and measurement plan.
+> The main-thread version is built in M2, the Web Worker version in M3; the final decision goes
+> into `docs/adr/`. Owner: Raluca.
+
+## 1. Problem
+
+The browser runs our JavaScript and handles clicks, typing and scrolling on the same main thread.
+While a long computation runs there, the page does not react. The package requires an expensive
+client-side computation that does not block the interface, with measurements before and after.
+
+### The computation: weeks with similar sales
+
+The analyst wants to know which periods of the year had similar sales, for example to plan stock.
+
+1. **Input:** all sales of a dataset: `soldAt`, `productId`, `city`, `amount`.
+2. Add up the amounts for each day, product and city. A combination without sales counts as 0.
+3. A "week" is any 7 consecutive days. Compare every two weeks that do not overlap.
+4. The **difference** between two weeks is the sum of the absolute differences between their
+   amounts, compared day by day, for each product and city.
+5. **Output:** the 10 pairs with the smallest difference. Equal pairs are ordered by start date.
+
+Small example, with only two products and one total per week:
+
+| | Phones | Books |
+|---|---:|---:|
+| Week A | 10 | 2 |
+| Week B | 9 | 3 |
+| Week C | 1 | 20 |
+
+A–B = 1 + 1 = **2**, A–C = 9 + 18 = **27**, B–C = 8 + 17 = **25**. Weeks A and B are the most similar.
+
+### Is it expensive enough?
+
+With 730 days, 200 products and 8 cities there are about 257,000 pairs of weeks and almost
+3 billion subtractions. A quick trial with random data in Node.js:
+
+| Variant | Time |
+|---|---:|
+| Compare days, by product | about 0.03 s |
+| Compare days, by product and city | about 0.25 s |
+| **Compare weeks, by product and city** | **about 2 s** |
+
+The first two are too short to show a blocked page clearly, so we compare weeks. These are
+preliminary values; the real measurements are made in the browser (section 4).
+
+## 2. Baseline (reference implementation)
+
+The computation runs on the main thread, in one call, when the user presses **Run on main thread**.
+The page is expected to freeze until it ends. This version stays in the application for comparison.
+
+## 3. Alternatives
+
+### A. Where the computation runs
+- **Main thread, one call:** simplest; blocks the page. Used as the baseline.
+- **Main thread, in small parts:** the page can react between parts; the code is harder to follow
+  and the work still competes with the interface.
+- **Web Worker** (chosen direction): runs on another thread, so the page stays usable; needs messages
+  and data transfer.
+- **Server:** no work in the browser, but it does not meet the purpose of this package and would load
+  the API for all users.
+
+### B. How the data reaches the worker
+- **Copy** (default for `postMessage`): simple; the data exists twice in memory for a while.
+- **Transfer** of typed arrays: no copy, fast for large data; the page can no longer use the
+  transferred arrays.
+- **The worker requests the data itself:** nothing to send from the page, but the worker would also
+  need the login token, which we keep only in the page's memory.
+
+We start with a copy, measure it, and use a transfer only if the copy takes a significant time.
+
+### C. Messages, progress and cancellation
+- The page sends `start` with the data; the worker answers with `progress`, then `result` or `error`.
+- Progress is sent about once per percent, not for every pair, to keep the messaging overhead low.
+- **Cancellation:** `worker.terminate()` stops the work at once, and a new worker is created for the
+  next run. The alternative, a `cancel` message, is read only when the worker pauses its loop.
+
+### D. How the same result is guaranteed (INV-1)
+- **One pure function** in `client/src/compute/`, imported by both the page and the worker (chosen direction).
+- Two separate implementations: rejected, because they could give different results.
+
+### E. One worker or several
+- **One worker** (chosen direction): enough to keep the page usable.
+- Several workers: shorter total time, but more memory and results that must be combined.
+
+### F. A faster algorithm
+- Differences between days can be calculated once and reused for overlapping weeks, which would
+  reduce the time a lot. We keep the direct version as the reference workload and mention this
+  as a limitation in the ADR: a worker keeps the page usable, but does not make the algorithm faster.
+
+## 4. Measurement plan
+
+- **Data:** the seeded dataset with 100,000 sales, the same for both versions.
+- **Computation time:** measured with `performance.now()` around the computation.
+- **Total time:** from the click to the result, including data transfer and messages.
+- **Responsiveness:** the longest pause between two animation frames while the computation runs.
+- **Runs:** 10 per version, after one warm-up run; report median and maximum.
+- **Memory:** observed in the browser's developer tools, before and during the run.
+- **Environment:** CPU, RAM, OS and browser version are recorded. Results are compared only on the
+  same machine.
+
+Results table (filled in M2 and M3):
+
+| Version | Computation time | Total time | Longest pause | Memory |
+|---|---|---|---|---|
+| Main thread | | | | |
+| Web Worker | | | | |
+
+We expect a much shorter pause with the worker, but not a shorter computation time.
+
+## 5. Correctness tests
+
+- The small example from section 1 gives the expected differences and order.
+- **INV-1:** the main thread and the worker return identical results for the same data.
+- Days without sales, an empty dataset and a dataset shorter than two weeks are handled.
+- Overlapping weeks are never compared; equal differences always have the same order.
+- The input data is not changed by the computation.
+- After cancellation, no result is shown and a new run works.
+
+## 6. Decision
+
+Taken in M3 after the measurements and recorded in `docs/adr/` (problem, alternatives, decision,
+experiment, limitations).
+
+*Note: Web Workers are only listed as further reading in the course materials (MDN link in c12).*

@@ -80,10 +80,10 @@ Analysts see only `ready` datasets (AC-1.1).
 │                                                                    │
 │ [ Save analysis ]                  [ Export CSV ]  [ Export JSON ] │
 ├────────────────────────────────────────────────────────────────────┤
-│ Days with similar sales                                            │
+│ Weeks with similar sales                                           │
 │ [ Run on main thread ]   [ Run in Web Worker ]                     │
 │ Progress  ████████░░░░  65%                                        │
-│ Result: list of similar days, computation time                     │
+│ Result: list of similar weeks, computation time                    │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -92,7 +92,7 @@ Analysts see only `ready` datasets (AC-1.1).
 - **Save analysis** asks for a name and saves the filters and chart settings (AC-2.4).
 - **Export** downloads the chart result, not the list of sales (AC-3.1).
 - If the exchange rate is unavailable, amounts stay in RON and a message is shown (AC-3.3).
-- **Days with similar sales** is the heavy computation of the WRK package. The two buttons run the
+- **Weeks with similar sales** is the heavy computation of the WRK package. The two buttons run the
   same computation, so that the difference in responsiveness is visible.
 
 ## 5. My analyses
