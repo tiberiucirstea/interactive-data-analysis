@@ -1,7 +1,7 @@
 # Requirements
 
 > Status: **M1 draft** — to be reviewed by Tibi and Raluca.
-> Source: course specification (Draft v2.0) — general specification, architectural packages, topic 8 sheet.
+> Source: project specification (Draft v2.0) — general specification, architectural packages, topic 8 sheet.
 
 ## 1. Purpose and scope
 

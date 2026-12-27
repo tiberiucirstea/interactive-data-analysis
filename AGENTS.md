@@ -1,15 +1,15 @@
 # AGENTS.md — Project brief for humans and AI assistants
 
 Read this file before working on the repository. It describes what we are building, the
-rules that come from the course specification, how the work is split, and how we use Git.
+rules that come from the project specification, how the work is split, and how we use Git.
 Everything in this repository (code, comments, docs, commit messages) is written in **English**.
 
 ## 1. What we are building
 
-**Interactive Data Analysis** — the course project for *Web Technologies* (academic year 2026–2027),
+**Interactive Data Analysis** — the project for *Web Technologies* (academic year 2026–2027),
 topic 8 "Interactive Data Analysis Platform". Team: **Tibi** and **Raluca**.
 
-Source of truth: the course specification (Draft v2.0): general specification, architectural
+Source of truth: the project specification (Draft v2.0): general specification, architectural
 challenge packages and the topic 8 sheet. This file summarizes them; if they disagree, the specification wins.
 
 Users explore large datasets, compute indicators and build visualizations.

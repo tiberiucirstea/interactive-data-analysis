@@ -1,8 +1,7 @@
 # Architecture
 
 > Status: **M1 draft** — schema, API and integration contracts. To be reviewed by Tibi and Raluca.
-> Based on `docs/requirements.md` and the course examples (c5 REST contracts, c6–c7 Sequelize and
-> pagination, c9 full-stack React, c11 authentication).
+> Based on `docs/requirements.md`.
 
 ## 1. Overview
 
@@ -240,7 +239,7 @@ A page past the end is an empty list with `200`, not `404`.
   token and the **current** user and role on each request; `requireRole(...)` checks the role.
 - Object-level checks: saved analyses are always queried with `ownerId = principal.id` (INV-4);
   analysts' dataset queries always include `status = 'ready'` (INV-3).
-- The SPA keeps the token **in memory** only (not in `localStorage`), as in the c11 example.
+- The SPA keeps the token **in memory** only (not in `localStorage`).
 - **CORS:** not enabled — in development the Vite proxy makes requests same-origin, in production
   Express serves the SPA. **Errors:** central handler, no stack traces or secrets in responses or logs.
 
@@ -254,7 +253,7 @@ A page past the end is an empty list with `200`, not `404`.
 
 ## 6. Decisions and open questions
 
-- **Pagination:** offset/limit (as in the course) with a stable order; cursor pagination is evaluated as a
+- **Pagination:** offset/limit with a stable order; cursor pagination is evaluated as a
   DBP alternative.
 - **Category filter:** joins `sales → products`; denormalizing `categoryId` into `sales` is a DBP alternative.
 - Open: real exchange-rate provider; chart library.

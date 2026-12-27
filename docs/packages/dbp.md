@@ -40,7 +40,7 @@ The baseline is measured first, so every optimization has a "before".
   an index helps only queries whose shape matches it.
 
 ### B. Offset pagination vs cursor (keyset) pagination
-- **Offset** (`LIMIT 25 OFFSET 50000`): simple, allows jumping to any page, used in the course;
+- **Offset** (`LIMIT 25 OFFSET 50000`): simple, allows jumping to any page;
   the database still walks over all skipped rows, so deep pages get slower (Q2).
 - **Cursor** (`WHERE (soldAt, id) < (:lastSoldAt, :lastId) LIMIT 25`): constant cost per page,
   no shifting when rows are inserted; no direct jump to page N, more complex API.
@@ -68,7 +68,6 @@ The baseline is measured first, so every optimization has a "before".
 - **Data:** `scripts/seed.js` with a fixed random seed, 100,000 sales, same file for every run.
 - **Query plan:** SQLite `EXPLAIN QUERY PLAN` for Q1–Q6, before and after each change
   (e.g. `SCAN sales` before, `SEARCH sales USING INDEX …` after).
-  *Note: `EXPLAIN QUERY PLAN` is not covered by the course materials.*
 - **Timing:** each query run 20 times after a warm-up; report median and p95, measured in the
   service layer and through HTTP.
 - **Environment:** CPU, RAM, OS, Node.js version and SQLite storage (file, not memory) are recorded

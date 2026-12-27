@@ -24,7 +24,7 @@ The topic sheet fixes the data volume; the other values are **our assumptions**.
 
 ## 3. Load test plan
 
-- **Tool:** k6 or Artillery (to be chosen; not covered by the course materials).
+- **Tool:** k6 or Artillery (to be chosen).
 - **Script:** logs in as an analyst, then runs the workload mix above against a dataset with 100,000 sales.
 - **Levels:**
 

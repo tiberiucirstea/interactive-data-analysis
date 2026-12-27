@@ -17,8 +17,6 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | End-to-end | One complete workflow in a real browser | Playwright (proposed) | Raluca |
 | Load | Response times under load | See `docs/capacity.md` | Tibi |
 
-*Note: Playwright is not covered by the course materials.*
-
 ## 2. Server tests
 
 ### Existing (24 tests)
@@ -103,7 +101,6 @@ One complete analyst workflow, in a real browser, with the real server and a sma
   computes statements per line, so they always equal lines; with it, c8 counts real statements.
   Node's built-in coverage reports only lines, branches and functions.
 - `npm run coverage` prints the table and fails when a target is not met.
-- *Note: coverage tools are not covered by the course materials.*
 - Coverage shows which code was run, not that it is correct, so the critical rules (INV-1 to INV-6)
   always have their own tests.
 

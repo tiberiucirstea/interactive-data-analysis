@@ -122,5 +122,3 @@ We expect a much shorter pause with the worker, but not a shorter computation ti
 
 Taken in M3 after the measurements and recorded in `docs/adr/` (problem, alternatives, decision,
 experiment, limitations).
-
-*Note: Web Workers are only listed as further reading in the course materials (MDN link in c12).*
