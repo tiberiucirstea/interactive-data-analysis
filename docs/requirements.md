@@ -71,7 +71,7 @@ The analyst opens the catalogue, picks a dataset and browses its sales with filt
 
 The analyst chooses an indicator and a grouping, sees the result as a chart and saves the configuration.
 
-- **AC-2.1** Indicators: total amount, average order value, number of sales. Groupings: month, category, city, product.
+- **AC-2.1** Indicators: total amount, average sale amount, number of sales. Groupings: month, category, city, product.
 - **AC-2.2** Aggregation respects the active filters.
 - **AC-2.3** The result is shown as a chart (bar or line) and as a table.
 - **AC-2.4** The analyst can save the configuration under a name; names must be non-empty and unique per user.
@@ -118,6 +118,20 @@ draft ──▶ importing ──▶ ready ◀──▶ archived
 Any other transition is rejected by the server. The current state is stored in the database and
 checked inside the same operation that changes it.
 
+### What import does
+
+The import loads sales from a CSV file that is already on the server. Files are not uploaded from
+the browser.
+
+- The file is `data/imports/<dataset id>.csv`, with the columns `soldAt`, `productId`, `city`,
+  `quantity` and `amount`. The seed writes a sample file for the `draft` dataset.
+- **start import** and **retry import** put the dataset in `importing`, read the file and check every
+  row: a valid date, an existing product, a non-empty city, `quantity ≥ 1` and `amount > 0` (INV-6).
+- If every row is valid, all rows are saved in one transaction and the dataset becomes `ready`.
+- If the file is missing or any row is invalid, no row is saved and the dataset becomes `failed`.
+  The response says why, for example the first invalid row. After the file is fixed, the admin can
+  retry.
+
 ## 6. Business rules and invariants
 
 | ID | Rule | Enforced where |
@@ -157,7 +171,5 @@ The topic sheet fixes only the data volume; the other values are **our assumptio
 
 ## 10. Open questions
 
-- What does "import" do concretely (e.g. load a bundled CSV file or generate synthetic rows)?
 - Which chart library do we use (or plain SVG)?
 - Which exchange-rate source do we use for the real service?
-- Exact client-side computation for WRK (e.g. moving averages or statistics over many rows).
