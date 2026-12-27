@@ -1,0 +1,10 @@
+{
+  "experimental-monocart": true,
+  "all": true,
+  "include": ["server/**", "scripts/**"],
+  "reporter": ["text"],
+  "check-coverage": true,
+  "statements": 70,
+  "branches": 60,
+  "lines": 0
+}
