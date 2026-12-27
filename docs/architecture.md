@@ -160,13 +160,45 @@ in the README only for local use), 5 categories, ~200 products, 1 `ready` datase
 | GET | `/api/datasets/:id/facets` | analyst, admin | Values for the filter controls: categories, products, cities, date range. |
 | GET | `/api/datasets/:id/sales` | analyst, admin | Filtered, sorted, paginated sales (see below). |
 | GET | `/api/datasets/:id/aggregates` | analyst, admin | Indicator grouped by a dimension; `?format=csv` returns `text/csv` for export. |
-| GET | `/api/datasets/:id/series` | analyst, admin | Compact column arrays (e.g. `soldAt`, `amount`) for the client computation (WRK). |
+| GET | `/api/datasets/:id/series` | analyst, admin | Compact column arrays (`soldAt`, `productId`, `amount`) of all sales in the dataset, for the client computation (WRK). |
 | GET | `/api/analyses` | analyst, admin | The caller's own saved analyses. |
 | POST | `/api/analyses` | analyst, admin | Save `{ name, datasetId, config }`. |
 | GET | `/api/analyses/:id` | owner | One saved analysis (`404` if not the owner). |
 | PATCH | `/api/analyses/:id` | owner | Rename or change `config`. |
 | DELETE | `/api/analyses/:id` | owner | Delete → `204`. |
 | GET | `/api/exchange-rates/latest` | analyst, admin | `?base=RON&quote=EUR` → `{ data: { base, quote, rate, date } }` or `503`. |
+
+### Representations
+
+**Sale** (items of `GET /api/datasets/:id/sales`) — agreed with the frontend:
+
+```json
+{ "id": "1", "soldAt": "2025-05-03", "product": "Phone", "category": "Electronics",
+  "city": "București", "quantity": 2, "amount": 4000 }
+```
+
+`product` and `category` are names, loaded with the sale in the same query (join, no N+1).
+`amount` is in RON.
+
+**Series** (`GET /api/datasets/:id/series`) — input of the WRK computation, which finds days with
+similar sales by comparing how much of each product was sold:
+
+```json
+{
+  "data": {
+    "soldAt":    ["2024-01-01", "2024-01-01", "2024-01-02"],
+    "productId": [12, 40, 12],
+    "amount":    [250, 99.9, 500]
+  },
+  "meta": { "count": 3 }
+}
+```
+
+- All sales of the dataset, as three parallel arrays (index `i` in each array is the same sale),
+  ordered by `soldAt`, then `id`. Column arrays are much smaller than an array of objects.
+- The server selects only these three columns as raw rows. This endpoint returns the whole dataset
+  by design (the client computation needs every sale); its size and timing are measured and the
+  limit is documented (possible improvement: streaming or a pre-aggregated day × product table).
 
 ### Query parameters
 
@@ -217,4 +249,4 @@ A page past the end is an empty list with `200`, not `404`.
 - **Pagination:** offset/limit (as in the course) with a stable order; cursor pagination is evaluated as a
   DBP alternative.
 - **Category filter:** joins `sales → products`; denormalizing `categoryId` into `sales` is a DBP alternative.
-- Open: real exchange-rate provider; exact WRK computation and the shape of `/series`; chart library.
+- Open: real exchange-rate provider; chart library.
