@@ -3,3 +3,43 @@
 A full-stack web application for exploring large datasets, computing indicators and building interactive charts.
 
 🚧 **Status:** work in progress
+
+## Requirements
+
+- Node.js 24 LTS
+
+## Getting started
+
+```sh
+npm install
+cp .env.example .env   # optional: change the port or the database file
+npm run seed           # creates data/app.sqlite with 100,000 sales and prints the demo users
+```
+
+`npm run seed` deletes and recreates the database each time.
+
+## Run
+
+Start each part in its own terminal:
+
+```sh
+npm start      # API server on http://127.0.0.1:3000 (check: /health)
+npm run dev    # web page on http://localhost:5173
+```
+
+## Tests
+
+```sh
+npm test           # server tests
+npm run coverage   # server tests with the coverage report (statements and branches)
+```
+
+## Documentation
+
+- [Requirements](docs/requirements.md)
+- [Architecture](docs/architecture.md)
+- [UI sketches](docs/ui.md)
+- [Test plan](docs/testing.md)
+- [Capacity](docs/capacity.md)
+- [DBP package](docs/packages/dbp.md)
+- [WRK package](docs/packages/wrk.md)
