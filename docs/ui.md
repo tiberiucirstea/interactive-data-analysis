@@ -1,0 +1,149 @@
+# User interface
+
+> Status: **M1 draft** — screen sketches, to be reviewed by Tibi and Raluca.
+> Based on the workflows in `docs/requirements.md`. Owner: Raluca.
+
+The sketches show what is on each screen and where, not the final look. All values are examples.
+
+## 1. Screens
+
+| Screen | Who | Workflow |
+|---|---|---|
+| Login | Guest | — |
+| Dataset catalogue | Analyst, admin | UW-1 |
+| Explore | Analyst, admin | UW-1, UW-2, UW-3 |
+| My analyses | Analyst, admin | UW-2 |
+| Dataset management | Admin | UW-4 |
+
+After login, the user arrives at the catalogue. The **Admin** link is shown only to admins;
+the server also checks the role on every request.
+
+## 2. Login
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│ Interactive Data Analysis                                          │
+├────────────────────────────────────────────────────────────────────┤
+│                                                                    │
+│ Email     [ ana@example.com            ]                           │
+│ Password  [ ••••••••                   ]                           │
+│                                                                    │
+│           [ Log in ]                                               │
+│                                                                    │
+│ Wrong email or password.                    <- only after an error │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+There is no sign-up screen: accounts are created by the seed script.
+
+## 3. Dataset catalogue
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│ Interactive Data Analysis         Datasets   My analyses   Log out │
+├────────────────────────────────────────────────────────────────────┤
+│ Datasets                                                           │
+│                                                                    │
+│ Online shop sales 2024-2025                               [ Open ] │
+│ 100,000 sales from 8 cities                                        │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+Analysts see only `ready` datasets (AC-1.1).
+
+## 4. Explore
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│ Interactive Data Analysis         Datasets   My analyses   Log out │
+├────────────────────────────────────────────────────────────────────┤
+│ Online shop sales 2024-2025                     Currency [ RON v ] │
+│                                                                    │
+│ From [ 2025-01-01 ]  To [ 2025-05-07 ]                             │
+│ Category [ All v ]  Product [ All v ]  City [ All v ]              │
+├────────────────────────────────────────────────────────────────────┤
+│ Sales                        Sort by [ Date v ] [ Newest first v ] │
+│                                                                    │
+│ Date        Product     Category     City         Qty    Amount    │
+│ 2025-05-07  Desk lamp   Home         Timișoara      2       220    │
+│ 2025-05-06  Jacket      Clothing     București      1       320    │
+│ ...                                                                │
+│                                                                    │
+│ [ Previous ]      Page 1 of 700                           [ Next ] │
+├────────────────────────────────────────────────────────────────────┤
+│ Chart                                                              │
+│ Show [ Total amount v ]  by [ Month v ]  as [ Bars v ]             │
+│                                                                    │
+│ Jan  ██████████                                                    │
+│ Feb  ███████                                                       │
+│ Mar  █████████████                                                 │
+│                                                                    │
+│ [ Save analysis ]                  [ Export CSV ]  [ Export JSON ] │
+├────────────────────────────────────────────────────────────────────┤
+│ Days with similar sales                                            │
+│ [ Run on main thread ]   [ Run in Web Worker ]                     │
+│ Progress  ████████░░░░  65%                                        │
+│ Result: list of similar days, computation time                     │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+- The filters control both the sales table and the chart (AC-2.2).
+- Under the chart, the same result is also shown as a small table (AC-2.3).
+- **Save analysis** asks for a name and saves the filters and chart settings (AC-2.4).
+- **Export** downloads the chart result, not the list of sales (AC-3.1).
+- If the exchange rate is unavailable, amounts stay in RON and a message is shown (AC-3.3).
+- **Days with similar sales** is the heavy computation of the WRK package. The two buttons run the
+  same computation, so that the difference in responsiveness is visible.
+
+## 5. My analyses
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│ Interactive Data Analysis         Datasets   My analyses   Log out │
+├────────────────────────────────────────────────────────────────────┤
+│ My analyses                                                        │
+│                                                                    │
+│ Sales in Cluj by month            [ Open ]  [ Rename ]  [ Delete ] │
+│ Books, spring 2025                [ Open ]  [ Rename ]  [ Delete ] │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+**Open** goes to the Explore screen with the saved settings. Users see only their own analyses (AC-2.5).
+
+## 6. Dataset management (admin)
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│ Interactive Data Analysis Datasets   My analyses   Admin   Log out │
+├────────────────────────────────────────────────────────────────────┤
+│ Manage datasets                                                    │
+│                                                                    │
+│ Name [                 ]  Description [            ]  [ Create ]   │
+├────────────────────────────────────────────────────────────────────┤
+│ Name                           Status        Action                │
+│ Online shop sales 2024-2025    ready         [ Archive ]           │
+│ Demo dataset                   draft         [ Start import ]      │
+│ Broken dataset                 failed        [ Retry ]             │
+│ Old sales                      archived      [ Restore ]           │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+Each dataset shows only the action allowed in its current state (`docs/requirements.md`, section 5).
+While a dataset is `importing`, no action is available.
+
+## 7. Common states
+
+Every screen that loads data has the following states:
+
+| State | What the user sees |
+|---|---|
+| Loading | "Loading..." in place of the data |
+| Empty | A message such as "No sales match these filters." |
+| Error | A short message and a **Try again** button |
+| Session expired | The login screen |
+
+## 8. Phone and desktop
+
+- **Desktop:** filters on one or two rows, as in the sketches.
+- **Phone:** filters and sections are stacked in one column; the sales table scrolls sideways
+  inside its own area.
