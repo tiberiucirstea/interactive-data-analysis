@@ -43,6 +43,9 @@ Dataset 1 ───< Sale >─── 1 Product >─── 1 Category
 
 ### Tables
 
+Rules are enforced twice: Sequelize validators reject bad values before SQL is sent, and
+SQLite constraints (`NOT NULL`, `UNIQUE`, foreign keys, `CHECK`) protect the data even from direct SQL.
+
 **users**
 
 | Column | Type | Constraints |
@@ -50,8 +53,9 @@ Dataset 1 ───< Sale >─── 1 Product >─── 1 Category
 | id | INTEGER | PK, autoincrement |
 | email | STRING | NOT NULL, UNIQUE |
 | displayName | STRING | NOT NULL |
-| passwordHash | STRING | NOT NULL (scrypt) |
-| role | ENUM(`analyst`, `admin`) | NOT NULL, default `analyst` |
+| passwordSalt | STRING | NOT NULL (random, per user) |
+| passwordHash | STRING | NOT NULL (scrypt, hex) |
+| role | TEXT | NOT NULL, default `analyst`, CHECK one of `analyst`, `admin` |
 | enabled | BOOLEAN | NOT NULL, default `true` |
 
 **auth_tokens**
@@ -71,7 +75,7 @@ Dataset 1 ───< Sale >─── 1 Product >─── 1 Category
 | id | INTEGER | PK |
 | name | STRING | NOT NULL, UNIQUE |
 | description | TEXT | NOT NULL, default `""` |
-| status | ENUM(`draft`, `importing`, `ready`, `failed`, `archived`) | NOT NULL, default `draft` |
+| status | TEXT | NOT NULL, default `draft`, CHECK one of `draft`, `importing`, `ready`, `failed`, `archived` |
 | createdAt / updatedAt | DATE | NOT NULL |
 
 **categories**
@@ -122,9 +126,11 @@ Dataset 1 ───< Sale >─── 1 Product >─── 1 Category
 
 ### Seed data
 
-`scripts/seed.js` creates, with a fixed random seed: 1 admin and 2 analysts (demo passwords documented
-in the README only for local use), 5 categories, ~200 products, 1 `ready` dataset with **100,000 sales**
-(2024–2025, 8 cities), plus 1 `draft` dataset for the lifecycle demo.
+`npm run seed` (`scripts/seed.js`) **recreates** the database and fills it, with a fixed random seed:
+1 admin and 2 analysts (`admin@example.test`, `ana@example.test`, `mihai@example.test`; demo password
+for local use only), 5 categories, 200 products, 1 `ready` dataset with **100,000 sales**
+(2024–2025, 8 cities, weekend/November/December peaks and seasonal categories), plus 1 `draft`
+dataset for the lifecycle demo. `SEED_SALES` changes the number of sales.
 
 ## 3. API
 
