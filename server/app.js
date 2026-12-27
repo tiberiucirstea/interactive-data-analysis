@@ -1,10 +1,9 @@
 import express from "express";
+import { createAuthenticate, createAuthRouter, TOKEN_TTL_MS } from "./auth.js";
 import { createDatabase } from "./database.js";
+import { sendError } from "./errors.js";
 
-export const sendError = (res, status, code, message) =>
-  res.status(status).json({ error: { code, message } });
-
-export async function createApp({ storage = ":memory:" } = {}) {
+export async function createApp({ storage = ":memory:", now = Date.now, tokenTtlMs = TOKEN_TTL_MS } = {}) {
   const database = await createDatabase({ storage });
   const app = express();
   app.disable("x-powered-by");
@@ -21,6 +20,10 @@ export async function createApp({ storage = ":memory:" } = {}) {
     await database.sequelize.query("SELECT 1");
     res.json({ status: "ok" });
   });
+
+  const { models } = database;
+  const authenticate = createAuthenticate({ models, now });
+  app.use("/api", createAuthRouter({ models, authenticate, now, tokenTtlMs }));
 
   app.use("/api", (_req, res) => sendError(res, 404, "not_found", "Resource not found"));
 

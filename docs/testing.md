@@ -21,20 +21,20 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 2. Server tests
 
-### Existing (16 tests)
+### Existing (24 tests)
 
 | Area | File | Tests |
 |---|---|---:|
 | Health check and error format | `server/tests/health.test.js` | 3 |
 | Models and constraints (INV-6) | `server/tests/models.test.js` | 9 |
 | Seed data | `server/tests/seed.test.js` | 4 |
+| Login, logout, `/api/me`, expired and revoked tokens, roles | `server/tests/auth.test.js` | 8 |
 
 ### Planned
 
 | Area | What is checked | Requirement |
 |---|---|---|
-| Authentication | A correct login gives a token and logout revokes it; a wrong password and an unknown email give the same `401`; a missing, invalid, expired or revoked token → `401` | Security |
-| Sensitive data | No response contains `passwordHash`, `passwordSalt` or a token hash | Security |
+| Sensitive data | No response contains `passwordHash`, `passwordSalt` or a token hash (already checked for login and `/api/me`) | Security |
 | Roles | An analyst who tries an admin operation → `403` | AC-4.4 |
 | Dataset visibility | Analysts can list and query only `ready` datasets | INV-3, AC-1.1, AC-4.5 |
 | Dataset states | Allowed transitions work; others → `409` and the state does not change | INV-5, AC-4.2, AC-4.3 |
