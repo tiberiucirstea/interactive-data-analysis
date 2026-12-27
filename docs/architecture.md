@@ -1,0 +1,220 @@
+# Architecture
+
+> Status: **M1 draft** — schema, API and integration contracts. To be reviewed by Tibi and Raluca.
+> Based on `docs/requirements.md` and the course examples (c5 REST contracts, c6–c7 Sequelize and
+> pagination, c9 full-stack React, c11 authentication).
+
+## 1. Overview
+
+```
+┌──────────────────────── Browser ────────────────────────┐
+│  React + Vite SPA (client/)                              │
+│   pages · components · api adapter (fetch)               │
+│   compute/ (pure functions) ◀──▶ workers/ (Web Worker)   │
+└───────────────┬──────────────────────────────────────────┘
+                │ HTTP/JSON  /api/*   (Vite proxy in development)
+┌───────────────▼──────────────────────────────────────────┐
+│  Express API (server/)                                   │
+│   middleware: json, authenticate, requireRole, errors    │
+│   routes ──▶ services (rules, queries) ──▶ models        │
+│                         │                                │
+│                         └──▶ external/ exchange rates ───┼──▶ real service or local simulator
+└───────────────┬──────────────────────────────────────────┘
+                │ Sequelize (parameterized queries)
+┌───────────────▼──────────────┐
+│  SQLite  (data/app.sqlite)   │
+└──────────────────────────────┘
+```
+
+- **Development:** `npm start` runs the API on port 3000; `npm run dev` runs Vite, which proxies `/api` to the API.
+- **Production:** `npm run build` builds the SPA; Express serves the built files and the API from the same origin.
+- **Layering:** routes handle HTTP only (parse, validate, respond); services hold business rules and queries;
+  models define tables and constraints. Routes never build SQL; services never touch `req`/`res`.
+
+## 2. Data model
+
+### Entity relationships
+
+```
+User 1 ───< AuthToken
+User 1 ───< SavedAnalysis >─── 1 Dataset
+Dataset 1 ───< Sale >─── 1 Product >─── 1 Category
+```
+
+### Tables
+
+**users**
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | INTEGER | PK, autoincrement |
+| email | STRING | NOT NULL, UNIQUE |
+| displayName | STRING | NOT NULL |
+| passwordHash | STRING | NOT NULL (scrypt) |
+| role | ENUM(`analyst`, `admin`) | NOT NULL, default `analyst` |
+| enabled | BOOLEAN | NOT NULL, default `true` |
+
+**auth_tokens**
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | INTEGER | PK |
+| userId | INTEGER | NOT NULL, FK → users.id, ON DELETE CASCADE |
+| tokenHash | STRING(64) | NOT NULL, UNIQUE (SHA-256 of the raw token) |
+| expiresAt | DATE | NOT NULL |
+| revokedAt | DATE | NULL |
+
+**datasets**
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | INTEGER | PK |
+| name | STRING | NOT NULL, UNIQUE |
+| description | TEXT | NOT NULL, default `""` |
+| status | ENUM(`draft`, `importing`, `ready`, `failed`, `archived`) | NOT NULL, default `draft` |
+| createdAt / updatedAt | DATE | NOT NULL |
+
+**categories**
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | INTEGER | PK |
+| name | STRING | NOT NULL, UNIQUE |
+
+**products**
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | INTEGER | PK |
+| name | STRING | NOT NULL |
+| categoryId | INTEGER | NOT NULL, FK → categories.id |
+| unitPrice | DECIMAL(10,2) | NOT NULL, CHECK `unitPrice > 0` |
+
+**sales** (≥ 100,000 rows)
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | INTEGER | PK |
+| datasetId | INTEGER | NOT NULL, FK → datasets.id |
+| productId | INTEGER | NOT NULL, FK → products.id |
+| city | STRING | NOT NULL |
+| soldAt | DATEONLY | NOT NULL |
+| quantity | INTEGER | NOT NULL, CHECK `quantity >= 1` |
+| amount | DECIMAL(12,2) | NOT NULL, CHECK `amount > 0` (RON) |
+
+**saved_analyses**
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | INTEGER | PK |
+| ownerId | INTEGER | NOT NULL, FK → users.id, ON DELETE CASCADE |
+| datasetId | INTEGER | NOT NULL, FK → datasets.id |
+| name | STRING | NOT NULL; UNIQUE (`ownerId`, `name`) |
+| config | JSON | NOT NULL (filters, groupBy, indicator, chartType, currency) |
+| createdAt / updatedAt | DATE | NOT NULL |
+
+### Indexes
+
+- **Baseline:** primary keys and the unique constraints above only.
+- **DBP experiment:** indexes on `sales` are added **after** measuring the baseline, e.g.
+  (`datasetId`, `soldAt`, `id`) for date filtering and sorting. Candidates, query plans and
+  before/after timings are recorded in `docs/packages/dbp.md` and the DBP ADR.
+
+### Seed data
+
+`scripts/seed.js` creates, with a fixed random seed: 1 admin and 2 analysts (demo passwords documented
+in the README only for local use), 5 categories, ~200 products, 1 `ready` dataset with **100,000 sales**
+(2024–2025, 8 cities), plus 1 `draft` dataset for the lifecycle demo.
+
+## 3. API
+
+### Conventions
+
+- Base path `/api`, JSON bodies, UTF-8.
+- Public IDs are strings in responses; ORM metadata is never exposed.
+- **Success:** `{ "data": ... }`. **Lists:** `{ "data": [...], "meta": { "total", "offset", "limit" } }`.
+- **Errors:** `{ "error": { "code": "snake_case_code", "message": "Human-readable text" } }`.
+
+| Status | When |
+|---|---|
+| 400 | Invalid JSON, invalid or unknown parameters, validation failure |
+| 401 | Missing, invalid, expired or revoked token (`WWW-Authenticate: Bearer`) |
+| 403 | Authenticated, but the role is not allowed |
+| 404 | Resource not found, or a saved analysis owned by someone else |
+| 409 | Invalid dataset state transition, duplicate name |
+| 503 | Exchange-rate service unavailable |
+| 500 | Unexpected error (no internal details in the body) |
+
+### Endpoints
+
+| Method | Path | Role | Description |
+|---|---|---|---|
+| GET | `/health` | public | Liveness check. |
+| POST | `/api/tokens` | public | Log in with `{ email, password }` → `201 { data: { token, tokenType, expiresAt } }`. |
+| DELETE | `/api/tokens/current` | any user | Log out (revoke the presented token) → `204`. |
+| GET | `/api/me` | any user | Current user `{ id, email, displayName, role }`. |
+| GET | `/api/datasets` | analyst, admin | Catalogue. Analysts get `ready` only; admins may filter `?status=`. |
+| GET | `/api/datasets/:id` | analyst, admin | One dataset (analyst: `ready` only, otherwise `404`). |
+| POST | `/api/datasets` | admin | Create a dataset `{ name, description }` → status `draft`. |
+| POST | `/api/datasets/:id/transitions` | admin | `{ action: "start_import" \| "retry" \| "archive" \| "restore" }` → new state, or `409`. |
+| GET | `/api/datasets/:id/facets` | analyst, admin | Values for the filter controls: categories, products, cities, date range. |
+| GET | `/api/datasets/:id/sales` | analyst, admin | Filtered, sorted, paginated sales (see below). |
+| GET | `/api/datasets/:id/aggregates` | analyst, admin | Indicator grouped by a dimension; `?format=csv` returns `text/csv` for export. |
+| GET | `/api/datasets/:id/series` | analyst, admin | Compact column arrays (e.g. `soldAt`, `amount`) for the client computation (WRK). |
+| GET | `/api/analyses` | analyst, admin | The caller's own saved analyses. |
+| POST | `/api/analyses` | analyst, admin | Save `{ name, datasetId, config }`. |
+| GET | `/api/analyses/:id` | owner | One saved analysis (`404` if not the owner). |
+| PATCH | `/api/analyses/:id` | owner | Rename or change `config`. |
+| DELETE | `/api/analyses/:id` | owner | Delete → `204`. |
+| GET | `/api/exchange-rates/latest` | analyst, admin | `?base=RON&quote=EUR` → `{ data: { base, quote, rate, date } }` or `503`. |
+
+### Query parameters
+
+**`GET /api/datasets/:id/sales`**
+
+| Parameter | Values | Default |
+|---|---|---|
+| `from`, `to` | `YYYY-MM-DD` | none |
+| `categoryId`, `productId` | positive integer | none |
+| `city` | one of the facet values | none |
+| `sort` | `soldAt` \| `amount` \| `quantity` | `soldAt` |
+| `order` | `asc` \| `desc` | `desc` |
+| `limit` | 1–100 | 25 |
+| `offset` | ≥ 0 | 0 |
+
+**`GET /api/datasets/:id/aggregates`** — same filters, plus `indicator` (`sum` \| `avg` \| `count`),
+`groupBy` (`month` \| `category` \| `city` \| `product`), optional `format=csv`.
+
+Rules: unknown or repeated parameters → `400`; sort columns come from an **allowlist** (never from raw
+input); `id` is always the last sort key, so equal values never move between pages (INV-2);
+filtering and aggregation run in SQL, never by loading all rows into memory (DBP).
+A page past the end is an empty list with `200`, not `404`.
+
+## 4. Authentication and authorization
+
+- Passwords hashed with **scrypt**; login gives the same `401 invalid_credentials` for an unknown email
+  or a wrong password.
+- Login issues a random 32-byte token (base64url); the database stores only its **SHA-256 hash**,
+  the user, the expiry (1 hour) and the revocation time. No JWT, no cookies.
+- Every protected request sends `Authorization: Bearer <token>`. The `authenticate` middleware loads the
+  token and the **current** user and role on each request; `requireRole(...)` checks the role.
+- Object-level checks: saved analyses are always queried with `ownerId = principal.id` (INV-4);
+  analysts' dataset queries always include `status = 'ready'` (INV-3).
+- The SPA keeps the token **in memory** only (not in `localStorage`), as in the c11 example.
+- **CORS:** not enabled — in development the Vite proxy makes requests same-origin, in production
+  Express serves the SPA. **Errors:** central handler, no stack traces or secrets in responses or logs.
+
+## 5. External integration — exchange rates
+
+- The API calls an exchange-rate provider (real source to be chosen) through `server/external/`,
+  with a **2-second timeout**, and caches the rate for one day.
+- A **local simulator** with the same contract supports deterministic tests: `ok`, `timeout`, `error`
+  and malformed responses.
+- On failure the endpoint returns `503 rate_unavailable`; the UI keeps showing RON (UW-3, AC-3.3).
+
+## 6. Decisions and open questions
+
+- **Pagination:** offset/limit (as in the course) with a stable order; cursor pagination is evaluated as a
+  DBP alternative.
+- **Category filter:** joins `sales → products`; denormalizing `categoryId` into `sales` is a DBP alternative.
+- Open: real exchange-rate provider; exact WRK computation and the shape of `/series`; chart library.
