@@ -166,7 +166,7 @@ dataset for the lifecycle demo. `SEED_SALES` changes the number of sales.
 | GET | `/api/datasets/:id/facets` | analyst, admin | Values for the filter controls: categories, products, cities, date range. |
 | GET | `/api/datasets/:id/sales` | analyst, admin | Filtered, sorted, paginated sales (see below). |
 | GET | `/api/datasets/:id/aggregates` | analyst, admin | Indicator grouped by a dimension; `?format=csv` returns `text/csv` for export. |
-| GET | `/api/datasets/:id/series` | analyst, admin | Compact column arrays (`soldAt`, `productId`, `amount`) of all sales in the dataset, for the client computation (WRK). |
+| GET | `/api/datasets/:id/series` | analyst, admin | Compact column arrays (`soldAt`, `productId`, `city`, `amount`) of all sales in the dataset, for the client computation (WRK). |
 | GET | `/api/analyses` | analyst, admin | The caller's own saved analyses. |
 | POST | `/api/analyses` | analyst, admin | Save `{ name, datasetId, config }`. |
 | GET | `/api/analyses/:id` | owner | One saved analysis (`404` if not the owner). |
@@ -186,23 +186,25 @@ dataset for the lifecycle demo. `SEED_SALES` changes the number of sales.
 `product` and `category` are names, loaded with the sale in the same query (join, no N+1).
 `amount` is in RON.
 
-**Series** (`GET /api/datasets/:id/series`) — input of the WRK computation, which finds days with
-similar sales by comparing how much of each product was sold:
+**Series** (`GET /api/datasets/:id/series`) — input of the WRK computation, which finds weeks with
+similar sales by comparing how much of each product was sold in each city (details in
+`docs/packages/wrk.md`):
 
 ```json
 {
   "data": {
     "soldAt":    ["2024-01-01", "2024-01-01", "2024-01-02"],
     "productId": [12, 40, 12],
+    "city":      ["București", "Iași", "București"],
     "amount":    [250, 99.9, 500]
   },
   "meta": { "count": 3 }
 }
 ```
 
-- All sales of the dataset, as three parallel arrays (index `i` in each array is the same sale),
+- All sales of the dataset, as four parallel arrays (index `i` in each array is the same sale),
   ordered by `soldAt`, then `id`. Column arrays are much smaller than an array of objects.
-- The server selects only these three columns as raw rows. This endpoint returns the whole dataset
+- The server selects only these four columns as raw rows. This endpoint returns the whole dataset
   by design (the client computation needs every sale); its size and timing are measured and the
   limit is documented (possible improvement: streaming or a pre-aggregated day × product table).
 
