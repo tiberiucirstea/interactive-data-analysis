@@ -1,26 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { createApp } from "../app.js";
-import { listen } from "../server.js";
-
-async function withApi(run) {
-  const app = await createApp();
-  const server = createServer(app);
-  try {
-    const base = await listen(server);
-    await run((path, options = {}) =>
-      fetch(`${base}${path}`, { ...options, signal: AbortSignal.timeout(2000) }));
-  } finally {
-    const closed = new Promise((resolve) => server.close(resolve));
-    server.closeAllConnections();
-    try {
-      await closed;
-    } finally {
-      await app.locals.closeDatabase();
-    }
-  }
-}
+import { withApi } from "./helpers.js";
 
 test("GET /health reports that the API and the database are up", async () => {
   await withApi(async (request) => {

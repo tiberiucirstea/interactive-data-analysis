@@ -2,6 +2,7 @@
   "experimental-monocart": true,
   "all": true,
   "include": ["server/**", "scripts/**"],
+  "exclude": ["server/tests/**"],
   "reporter": ["text"],
   "check-coverage": true,
   "statements": 70,
