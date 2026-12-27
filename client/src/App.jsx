@@ -1,21 +1,25 @@
-import { useState } from "react";
-import CityFilter from "./components/CityFilter.jsx";
-import SalesTable from "./components/SalesTable.jsx";
-import { sampleSales } from "./fixtures/sampleSales.js";
+import { Navigate, Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout.jsx";
+import AdminPage from "./pages/AdminPage.jsx";
+import AnalysesPage from "./pages/AnalysesPage.jsx";
+import DatasetsPage from "./pages/DatasetsPage.jsx";
+import ExplorePage from "./pages/ExplorePage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
 
-// Each city once, in alphabetical order.
-const cities = [...new Set(sampleSales.map((sale) => sale.city))].sort();
-
-// Main page: remembers the chosen city and shows the matching sales.
+// Connects each address to its page. Pages inside Layout share the menu.
 export default function App() {
-  const [city, setCity] = useState("");
-  const visibleSales = sampleSales.filter((sale) => city === "" || sale.city === city);
-
   return (
-    <main>
-      <h1>Interactive Data Analysis</h1>
-      <CityFilter cities={cities} value={city} onChange={setCity} />
-      <SalesTable sales={visibleSales} />
-    </main>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<Layout />}>
+        <Route path="/" element={<Navigate to="/datasets" replace />} />
+        <Route path="/datasets" element={<DatasetsPage />} />
+        <Route path="/datasets/:datasetId" element={<ExplorePage />} />
+        <Route path="/analyses" element={<AnalysesPage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }
