@@ -33,7 +33,7 @@ export default function ExplorePage() {
       <h1>{dataset.answer.data.name}</h1>
       <SalesFilters datasetId={datasetId} params={params} onChange={changeSettings} />
       <SalesList datasetId={datasetId} params={params} onChange={changeSettings} />
-      <SimilarWeeks />
+      <SimilarWeeks datasetId={datasetId} />
     </>
   );
 }

@@ -1,8 +1,7 @@
 # WRK — Browser Worker Computation
 
-> Status: **M1 draft** — problem, alternatives and measurement plan.
-> The main-thread version is built in M2, the Web Worker version in M3; the final decision goes
-> into `docs/adr/`. Owner: Raluca.
+> Status: **M2** — problem, alternatives, measurement plan and the measured main-thread version.
+> The Web Worker version is built in M3; the final decision goes into `docs/adr/`. Owner: Raluca.
 
 ## 1. Problem
 
@@ -48,7 +47,8 @@ preliminary values; the real measurements are made in the browser (section 4).
 ## 2. Baseline (reference implementation)
 
 The computation runs on the main thread, in one call, when the user presses **Run on main thread**.
-The page is expected to freeze until it ends. This version stays in the application for comparison.
+The page freezes until it ends (measured in section 4). This version stays in the application for
+comparison.
 
 ## 3. Alternatives
 
@@ -100,14 +100,23 @@ We start with a copy, measure it, and use a transfer only if the copy takes a si
 - **Environment:** CPU, RAM, OS and browser version are recorded. Results are compared only on the
   same machine.
 
-Results table (filled in M2 and M3):
+### Results
+
+Median / maximum of 10 runs, after one warm-up run:
 
 | Version | Computation time | Total time | Longest pause | Memory |
 |---|---|---|---|---|
-| Main thread | | | | |
-| Web Worker | | | | |
+| Main thread (M2) | 2.12 / 2.13 s | 2.15 / 2.16 s | 2.12 / 2.13 s | measured in M3 |
+| Web Worker (M3) | | | | |
 
-We expect a much shorter pause with the worker, but not a shorter computation time.
+- **Data:** the seeded dataset "Online shop sales 2024-2025", 100,000 sales. Loading the sales from
+  the server is not included in the times.
+- **Environment:** MacBook Pro 16-inch, Apple M5 Pro, 24 GB RAM, macOS, Safari, development server.
+  Both versions are measured again together in M3, and the exact macOS and Safari versions are recorded then.
+
+On the main thread, the longest pause is as long as the computation itself: the page does not react
+for more than 2 seconds. This is the problem that the worker must solve. We expect a much shorter
+pause with the worker, but not a shorter computation time.
 
 ## 5. Correctness tests
 

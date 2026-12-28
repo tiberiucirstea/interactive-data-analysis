@@ -1,23 +1,38 @@
 import { useState } from "react";
+import { useAuth } from "../auth/AuthContext.jsx";
 import { runOnMainThread } from "../compute/runOnMainThread.js";
-import { createSampleSeries } from "../fixtures/sampleSeries.js";
+import LoadError from "./LoadError.jsx";
 import MovingDot from "./MovingDot.jsx";
 
 const seconds = (milliseconds) => `${(milliseconds / 1000).toFixed(2)} s`;
 
-// Runs the heavy computation and shows its result and measurements.
-export default function SimilarWeeks() {
-  const [series] = useState(() => createSampleSeries());
-  const [running, setRunning] = useState(false);
-  const [pairs, setPairs] = useState([]);
+// Runs the heavy computation on all sales of the dataset and shows its result and measurements.
+export default function SimilarWeeks({ datasetId }) {
+  const { authRequest } = useAuth();
+  const [series, setSeries] = useState(null);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState(null);
+  const [pairs, setPairs] = useState(null);
   const [runs, setRuns] = useState([]);
 
+  // The sales are loaded at the first run and kept, so the measured times do not include loading them.
   async function handleRun() {
-    setRunning(true);
-    const { pairs: newPairs, ...times } = await runOnMainThread(series);
-    setPairs(newPairs);
-    setRuns((previous) => [...previous, times]);
-    setRunning(false);
+    setError(null);
+    try {
+      let sales = series;
+      if (!sales) {
+        setStatus("Loading all sales...");
+        sales = (await authRequest(`/api/datasets/${datasetId}/series`)).data;
+        setSeries(sales);
+      }
+      setStatus("Calculating...");
+      const { pairs: newPairs, ...times } = await runOnMainThread(sales);
+      setPairs(newPairs);
+      setRuns((previous) => [...previous, times]);
+    } catch (failure) {
+      setError(failure);
+    }
+    setStatus("");
   }
 
   return (
@@ -25,11 +40,13 @@ export default function SimilarWeeks() {
       <h2>Weeks with similar sales</h2>
       <MovingDot />
       <p>
-        <button type="button" onClick={handleRun} disabled={running}>Run on main thread</button>
+        <button type="button" onClick={handleRun} disabled={status !== ""}>Run on main thread</button>
       </p>
-      <p role="status">{running ? "Calculating..." : ""}</p>
+      <p role="status">{status}</p>
+      {error && <LoadError error={error} onRetry={handleRun} />}
+      {pairs?.length === 0 && <p>The dataset needs sales from at least two weeks.</p>}
 
-      {pairs.length > 0 && (
+      {pairs?.length > 0 && (
         <table>
           <caption>Most similar weeks</caption>
           <thead>

@@ -42,16 +42,16 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 3. Client tests
 
-### Existing (35 tests)
+### Existing (36 tests)
 
 | Area | File | Tests |
 |---|---|---:|
 | Similar weeks computation (WRK) | `client/src/compute/similarWeeks.test.js` | 9 |
 | Measuring how long the page is blocked | `client/src/compute/pauseMonitor.test.js` | 1 |
-| Sample data | `client/src/fixtures/sampleSeries.test.js` | 2 |
 | Requests to the server and their errors | `client/src/api/request.test.js` | 4 |
 | Login, logout, protected pages, admin link | `client/tests/login.test.jsx` | 6 |
 | Dataset catalogue: loading, list, empty list, error and retry, expired session | `client/tests/datasets.test.jsx` | 4 |
+| Similar weeks on the page: result, times, loading the sales once, errors | `client/tests/similarWeeks.test.jsx` | 3 |
 | Explore page: sales table, filters, sorting, pages, empty result, errors | `client/tests/explore.test.jsx` | 9 |
 
 ### Planned
