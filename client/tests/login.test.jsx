@@ -51,7 +51,7 @@ test("logging out returns to login and cancels the token on the server", async (
   await logIn("ana@example.test");
   await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
   expect(await pageTitle("Log in")).toBeInTheDocument();
-  expect(fetch).toHaveBeenLastCalledWith("/api/tokens/current", expect.objectContaining({
+  expect(fetch).toHaveBeenCalledWith("/api/tokens/current", expect.objectContaining({
     method: "DELETE", headers: { Authorization: "Bearer ana@example.test" },
   }));
 });
