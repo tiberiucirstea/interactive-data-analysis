@@ -46,6 +46,7 @@ npm run measure:dbp -- --without-indexes  # the same on a temporary copy without
 
 - [Requirements](docs/requirements.md)
 - [Architecture](docs/architecture.md)
+- [Architecture decisions](docs/adr/)
 - [UI sketches](docs/ui.md)
 - [Test plan](docs/testing.md)
 - [Capacity](docs/capacity.md)

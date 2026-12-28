@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: **M1 draft** — schema, API and integration contracts. To be reviewed by Tibi and Raluca.
+> Status: **M2** — schema, API and integration contracts, implemented on the server.
 > Based on `docs/requirements.md`.
 
 ## 1. Overview
@@ -372,7 +372,8 @@ see (an analyst asking for a dataset that is not `ready`), both return `404 not_
 
 ## 6. Decisions and open questions
 
-- **Pagination:** offset/limit with a stable order; cursor pagination is evaluated as a
-  DBP alternative.
-- **Category filter:** joins `sales → products`; denormalizing `categoryId` into `sales` is a DBP alternative.
+- **Pagination:** offset/limit with a stable order; cursor pagination was measured and not adopted
+  (`docs/adr/001-sales-indexes.md`).
+- **Category filter:** joins `sales → products`; a copy of `categoryId` in `sales` is not needed
+  (`docs/adr/001-sales-indexes.md`).
 - Open: chart library.

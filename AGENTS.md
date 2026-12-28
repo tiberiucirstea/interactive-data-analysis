@@ -99,15 +99,16 @@ Current:
 interactive-data-analysis/
 ├── README.md
 ├── AGENTS.md
-├── .gitignore
-├── client/     # React + Vite SPA
-├── server/     # Express + Sequelize + SQLite API
-└── docs/       # required documentation
+├── package.json        # one package for the server and the client, with its lockfile
+├── .env.example
+├── .c8rc.json          # coverage settings
+├── client/             # React + Vite SPA: src/ (api, auth, components, compute, pages), tests/
+├── server/             # Express + Sequelize + SQLite API: routes, services, models, external, security, tests
+├── scripts/            # seed.js, measure-dbp.js
+└── docs/               # required documentation, with adr/ and packages/
 ```
 
-Planned additions: single root `package.json` + lockfile, `client/vite.config.js` with a proxy for `/api`,
-`client/src/compute/`, `client/src/workers/`, `server/models`, `server/routes`, `server/tests`,
-`scripts/seed.js`, `tests/e2e/`, `load/`, `.env.example`.
+Planned additions: `client/src/workers/`, `tests/e2e/`, `load/`, `docs/ai-usage.md`.
 
 ## 9. Required deliverables
 
@@ -133,8 +134,8 @@ Planned additions: single root `package.json` + lockfile, `client/vite.config.js
 | Main responsibility | Backend (`server/`) + **DBP** | Frontend (`client/`) + **WRK** |
 | M1 | Schema, API endpoint list, DBP alternatives | Screen sketches, WRK alternatives |
 | M1 (together) | Requirements, invariants, test plan, runnable skeleton | same |
-| M2 | Models, 100k seed, auth and roles, filter/sort/pagination/aggregation endpoints, tests, coverage, first DBP experiment | Login and catalogue pages on the API, loading/error states, main-thread (reference) computation, exchange-rate integration |
-| M3 | Saved-analyses API, load test, `docs/capacity.md`, DBP ADR | Charts, export, Web Worker version with before/after measurements, E2E test, WRK ADR |
+| M2 | Models, 100k seed, auth and roles, filter/sort/pagination/aggregation endpoints, dataset lifecycle and import, saved-analyses API, exchange-rate integration, tests, coverage, first DBP experiment, DBP ADR | Login and catalogue pages on the API, loading/error states, main-thread (reference) computation |
+| M3 | Load test, `docs/capacity.md` | Charts, export, amounts in RON or EUR, Web Worker version with before/after measurements, E2E test, WRK ADR |
 | M3 (together) | README, `docs/ai-usage.md`, demo | same |
 
 Each person writes the tests for their own code and must be able to explain the whole project.
