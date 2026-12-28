@@ -8,11 +8,12 @@ import sqlite3 from "sqlite3";
 import { createApp } from "../server/app.js";
 import { createDatabase } from "../server/database.js";
 import { listen } from "../server/server.js";
-import { aggregateSales, listSales } from "../server/services/sales.js";
+import { aggregateSales, getSeries, listSales } from "../server/services/sales.js";
 import { DEMO_PASSWORD } from "./seed.js";
 
 // Measures the DBP queries (docs/packages/dbp.md) on a seeded database: for each query the median and
-// p95 time in the service layer and through HTTP, the SQL statements it runs and their plans.
+// p95 time in the service layer and through HTTP, the size of the answer, the memory one call uses,
+// the SQL statements it runs and their plans.
 //   npm run measure:dbp                        the database as it is, with the indexes
 //   npm run measure:dbp -- --without-indexes   a temporary copy without the sales indexes (the baseline)
 
@@ -58,6 +59,12 @@ export const QUERIES = [
       aggregateSales(models, datasetId, aggregate({ from: "2025-01-01", to: "2025-06-30" }, "avg", "category")),
   },
   {
+    // The only request that reads every sale of the dataset: the input of the client computation (WRK).
+    id: "Q7", text: "All sales for the client computation (series)",
+    path: () => "series",
+    run: (models, { datasetId }) => getSeries(models, datasetId),
+  },
+  {
     // The same page as Q2, found after the last sale of the page before it instead of by skipping rows.
     id: "Q2-cursor", text: "Q2 with a cursor instead of an offset (alternative B, not in the API)",
     prepare: async ({ Sale }, { datasetId, middle }) => {
@@ -79,8 +86,20 @@ export const QUERIES = [
 
 export const SALES_INDEXES = ["sales_dataset_sold_at", "sales_dataset_city", "sales_dataset_product"];
 
+// How much the heap grows during one call, in bytes: an estimate of the memory the call needs. It is
+// measured only when Node.js runs with --expose-gc (npm run measure:dbp does), after a full collection.
+async function heapDuringCall(run) {
+  if (typeof globalThis.gc !== "function") return undefined;
+  globalThis.gc();
+  const before = process.memoryUsage().heapUsed;
+  await run();
+  return Math.max(0, process.memoryUsage().heapUsed - before);
+}
+
 const percentile = (sorted, share) => sorted[Math.min(sorted.length - 1, Math.ceil(share * sorted.length) - 1)];
 const milliseconds = (value) => (value === undefined ? "–" : value.toFixed(1));
+const kilobytes = (bytes) => (bytes === undefined ? "–" : (bytes / 1024).toFixed(1));
+const megabytes = (bytes) => (bytes === undefined ? "–" : (bytes / 2 ** 20).toFixed(1));
 
 async function time(run, { runs, warmUp }) {
   for (let index = 0; index < warmUp; index += 1) await run();
@@ -134,7 +153,7 @@ export async function measure({ storage, withoutIndexes = false, runs = 20, warm
         headers: { authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error(`${path} answered ${response.status}`);
-      await response.arrayBuffer();
+      return (await response.arrayBuffer()).byteLength;
     };
 
     const sales = await models.Sale.count({ where: { datasetId: dataset.id } });
@@ -151,9 +170,11 @@ export async function measure({ storage, withoutIndexes = false, runs = 20, warm
         const rows = await sequelize.query(`EXPLAIN QUERY PLAN ${sql}`, { type: "SELECT" });
         plans.push({ sql, plan: rows.map((row) => row.detail) });
       }
+      const memory = await heapDuringCall(run);
       const service = await time(run, { runs, warmUp });
+      const size = query.path ? await get(query.path(context)) : undefined;
       const http = query.path ? await time(() => get(query.path(context)), { runs, warmUp }) : undefined;
-      results.push({ ...query, service, http, plans });
+      results.push({ ...query, service, http, size, memory, plans });
     }
     const [{ version }] = await sequelize.query("SELECT sqlite_version() AS version", { type: "SELECT" });
     return { results, sales, middle: context.middle, sqliteVersion: version };
@@ -175,11 +196,12 @@ export function report({ results, sales, middle, sqliteVersion }, { withoutIndex
     `Environment: ${cpu[0]?.model ?? "unknown CPU"} × ${cpu.length}, ${Math.round(totalmem() / 2 ** 30)} GB RAM, `
       + `${platform()} ${release()}, Node.js ${process.version}, SQLite ${sqliteVersion}`,
     "",
-    "| Query | Service median / p95 (ms) | HTTP median / p95 (ms) | SQL statements |",
-    "|---|---|---|---:|",
+    "| Query | Service median / p95 (ms) | HTTP median / p95 (ms) | Answer (KB) | Memory of one call (MB) "
+      + "| SQL statements |",
+    "|---|---|---|---:|---:|---:|",
     ...results.map((result) => `| ${result.id} ${result.text} | ${milliseconds(result.service.median)} / `
       + `${milliseconds(result.service.p95)} | ${milliseconds(result.http?.median)} / ${milliseconds(result.http?.p95)} `
-      + `| ${result.plans.length} |`),
+      + `| ${kilobytes(result.size)} | ${megabytes(result.memory)} | ${result.plans.length} |`),
     "",
     "Plans:",
   ];

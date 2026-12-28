@@ -88,7 +88,14 @@ test("the indexes do not change any result: same pages, same totals, same aggreg
 test("the measurement reports every query with its SQL and plan, with and without the indexes", async () => {
   await withSeededFile(async (storage) => {
     const options = { runs: 2, warmUp: 1 };
-    const after = await measure({ storage, ...options });
+    // The memory of one call is measured only when Node.js can start a garbage collection.
+    globalThis.gc = () => {};
+    let after;
+    try {
+      after = await measure({ storage, ...options });
+    } finally {
+      delete globalThis.gc;
+    }
     assert.deepEqual(after.results.map((result) => result.id), QUERIES.map((query) => query.id));
     assert.equal(after.sales, 3000);
     assert.equal(after.middle, 1500);
@@ -96,17 +103,26 @@ test("the measurement reports every query with its SQL and plan, with and withou
       assert.ok(result.plans.length >= 1, result.id);
       assert.ok(result.service.median >= 0 && result.service.p95 >= result.service.median, result.id);
       assert.equal(result.http === undefined, result.id === "Q2-cursor", result.id);
+      assert.equal(result.size === undefined, result.id === "Q2-cursor", result.id);
+      assert.ok(result.memory >= 0, result.id);
     }
-    const plan = (measured, id) => measured.results.find((result) => result.id === id).plans.flatMap((step) => step.plan);
+    const find = (measured, id) => measured.results.find((result) => result.id === id);
+    const plan = (measured, id) => find(measured, id).plans.flatMap((step) => step.plan);
     assert.ok(plan(after, "Q1").some((step) => step.includes("INDEX sales_dataset_sold_at")));
+    // The series sends every sale of the dataset, so its answer is much larger than a page of 25 sales.
+    assert.ok(plan(after, "Q7").some((step) => step.includes("INDEX sales_dataset_sold_at")));
+    assert.ok(find(after, "Q7").size > 20 * find(after, "Q1").size);
 
     const before = await measure({ storage, withoutIndexes: true, ...options });
     assert.ok(plan(before, "Q1").every((step) => !step.includes("INDEX sales_")));
     assert.ok(plan(before, "Q1").includes("SCAN Sale"));
+    assert.ok(plan(before, "Q7").includes("SCAN Sale"));
+    assert.ok(before.results.every((result) => result.memory === undefined));
 
     const text = report(before, { withoutIndexes: true, ...options });
     assert.match(text, /^Indexes on sales: none \(baseline\)/);
-    assert.match(text, /\| Q1 Page of sales, newest first \| [\d.]+ \/ [\d.]+ \| [\d.]+ \/ [\d.]+ \| 2 \|/);
-    assert.match(text, /\| Q2-cursor .* \| – \/ – \| 1 \|/);
+    assert.match(text, /\| Q1 Page of sales, newest first \| [\d.]+ \/ [\d.]+ \| [\d.]+ \/ [\d.]+ \| [\d.]+ \| – \| 2 \|/);
+    assert.match(text, /\| Q2-cursor .* \| – \/ – \| – \| – \| 1 \|/);
+    assert.match(report(after, options), /\| Q7 All sales for the client computation \(series\) \| .* \| [\d.]+ \| [\d.]+ \| 1 \|/);
   });
 });

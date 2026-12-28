@@ -105,3 +105,7 @@ server behaves closer to its limit:
   scrypt with 128 MiB of memory in Node's thread pool, which has 4 threads shared with the SQLite
   queries. The 474 MB at L1 come mostly from the two logins just before the measurement; at L2 the
   process used 61 MB. Many logins at once would use a lot of memory and delay the other requests.
+- **The series (`/series`) is not in the workload either.** It sends all 100,000 sales for the
+  computation in the browser: on the slower machine, one call takes about 226 ms and 36 MB of memory
+  (`docs/packages/dbp.md`, section 3, G). A user sends it at most once per visit of the Explore page,
+  when they start the computation; many users starting it at the same moment would wait for each other.
