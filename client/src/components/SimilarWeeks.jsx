@@ -1,10 +1,15 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
+import { runInWorker } from "../compute/runInWorker.js";
 import { runOnMainThread } from "../compute/runOnMainThread.js";
 import LoadError from "./LoadError.jsx";
 import MovingDot from "./MovingDot.jsx";
 import ScrollArea from "./ScrollArea.jsx";
 
+const VERSIONS = {
+  main: { name: "Main thread", run: runOnMainThread },
+  worker: { name: "Web Worker", run: runInWorker },
+};
 const seconds = (milliseconds) => `${(milliseconds / 1000).toFixed(2)} s`;
 
 // Runs the heavy computation on all sales of the dataset and shows its result and measurements.
@@ -15,25 +20,41 @@ export default function SimilarWeeks({ datasetId }) {
   const [error, setError] = useState(null);
   const [pairs, setPairs] = useState(null);
   const [runs, setRuns] = useState([]);
+  const [version, setVersion] = useState(null);
+  const [running, setRunning] = useState(false);
+  const [progress, setProgress] = useState(null);
+  const controller = useRef(null);
+
+  // Leaving the page stops the computation.
+  useEffect(() => () => controller.current?.abort(), []);
 
   // The sales are loaded at the first run and kept, so the measured times do not include loading them.
-  async function handleRun() {
+  async function handleRun(newVersion) {
+    const { signal } = controller.current = new AbortController();
+    setVersion(newVersion);
+    setRunning(true);
     setError(null);
+    setPairs(null);
     try {
       let sales = series;
       if (!sales) {
         setStatus("Loading all sales...");
         sales = (await authRequest(`/api/datasets/${datasetId}/series`)).data;
         setSeries(sales);
+        signal.throwIfAborted();
       }
       setStatus("Calculating...");
-      const { pairs: newPairs, ...times } = await runOnMainThread(sales);
+      if (newVersion === "worker") setProgress(0);
+      const { pairs: newPairs, ...times } = await VERSIONS[newVersion].run(sales, { signal, onProgress: setProgress });
       setPairs(newPairs);
-      setRuns((previous) => [...previous, times]);
+      setRuns((previous) => [...previous, { version: newVersion, ...times }]);
+      setStatus("");
     } catch (failure) {
-      setError(failure);
+      setStatus(signal.aborted ? "The computation was cancelled." : "");
+      if (!signal.aborted) setError(failure);
     }
-    setStatus("");
+    setProgress(null);
+    setRunning(false);
   }
 
   return (
@@ -41,10 +62,18 @@ export default function SimilarWeeks({ datasetId }) {
       <h2>Weeks with similar sales</h2>
       <MovingDot />
       <p>
-        <button type="button" onClick={handleRun} disabled={status !== ""}>Run on main thread</button>
+        <button type="button" onClick={() => handleRun("main")} disabled={running}>Run on main thread</button>{" "}
+        <button type="button" onClick={() => handleRun("worker")} disabled={running}>Run in Web Worker</button>
       </p>
       <p role="status">{status}</p>
-      {error && <LoadError error={error} onRetry={handleRun} />}
+      {progress !== null && (
+        <p>
+          <label htmlFor="progress">Progress</label>{" "}
+          <progress id="progress" max="100" value={progress} />{` ${progress}% `}
+          <button type="button" onClick={() => controller.current.abort()}>Cancel</button>
+        </p>
+      )}
+      {error && <LoadError error={error} onRetry={() => handleRun(version)} />}
       {pairs?.length === 0 && <p>The dataset needs sales from at least two weeks.</p>}
 
       {pairs?.length > 0 && (
@@ -72,12 +101,13 @@ export default function SimilarWeeks({ datasetId }) {
           <table>
             <caption>Measurements</caption>
             <thead>
-              <tr><th>Run</th><th>Computation time</th><th>Total time</th><th>Longest pause</th></tr>
+              <tr><th>Run</th><th>Version</th><th>Computation time</th><th>Total time</th><th>Longest pause</th></tr>
             </thead>
             <tbody>
               {runs.map((run, index) => (
                 <tr key={index}>
                   <td>{index + 1}</td>
+                  <td>{VERSIONS[run.version].name}</td>
                   <td>{seconds(run.computationMs)}</td>
                   <td>{seconds(run.totalMs)}</td>
                   <td>{seconds(run.longestPauseMs)}</td>

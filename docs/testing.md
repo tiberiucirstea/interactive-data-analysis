@@ -40,16 +40,17 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 3. Client tests
 
-### Existing (65 tests)
+### Existing (71 tests)
 
 | Area | File | Tests |
 |---|---|---:|
 | Similar weeks computation (WRK) | `client/src/compute/similarWeeks.test.js` | 9 |
+| The worker: exactly the same result as the main thread (INV-1), its progress | `client/tests/worker.test.js` | 2 |
 | Measuring how long the page is blocked | `client/src/compute/pauseMonitor.test.js` | 1 |
 | Requests to the server and their errors | `client/src/api/request.test.js` | 4 |
 | Login, logout, protected pages, admin link | `client/tests/login.test.jsx` | 6 |
 | Dataset catalogue: loading, list, empty list, error and retry, expired session | `client/tests/datasets.test.jsx` | 4 |
-| Similar weeks on the page: result, times, loading the sales once, changing the dataset, errors | `client/tests/similarWeeks.test.jsx` | 4 |
+| Similar weeks on the page: result, times, loading the sales once, changing the dataset, errors; in the worker: the same result, Cancel, a worker error | `client/tests/similarWeeks.test.jsx` | 8 |
 | Explore page: sales table, filters, sorting, pages, unknown page or filter value, empty result, errors | `client/tests/explore.test.jsx` | 11 |
 | Chart section: indicators and groupings, order of the groups, the same filters as the sales table, page kept, bars, line with gaps, the 20 largest values, empty result, error and retry | `client/tests/chart.test.jsx` | 11 |
 | Dataset management (admin): only the action allowed in each status, creating a dataset, a name already used, an import that succeeds or fails, buttons disabled while the server works, archive and restore, a change another admin made first, empty list, error and retry | `client/tests/admin.test.jsx` | 8 |
