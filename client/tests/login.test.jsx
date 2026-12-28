@@ -1,51 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
-import { expect, test, vi } from "vitest";
-import App from "../src/App.jsx";
-import { AuthProvider } from "../src/auth/AuthContext.jsx";
-
-const USERS = {
-  "ana@example.test": { displayName: "Ana", role: "analyst" },
-  "admin@example.test": { displayName: "Admin", role: "admin" },
-};
-
-// Answers like the real server, but only for login, logout and the current user.
-function fakeServer() {
-  const fetch = vi.fn(async (path, { method, headers, body }) => {
-    if (path === "/api/tokens" && method === "POST") {
-      const { email, password } = JSON.parse(body);
-      if (!USERS[email] || password !== "secret") {
-        return Response.json({ error: { code: "invalid_credentials", message: "Wrong email or password" } }, { status: 401 });
-      }
-      return Response.json({ data: { token: email } }, { status: 201 });
-    }
-    if (path === "/api/me") {
-      return Response.json({ data: USERS[headers.Authorization.replace("Bearer ", "")] });
-    }
-    return new Response(null, { status: 204 });
-  });
-  vi.stubGlobal("fetch", fetch);
-  return fetch;
-}
-
-function openApp(path) {
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </MemoryRouter>,
-  );
-}
-
-async function logIn(email, password = "secret") {
-  await userEvent.type(screen.getByLabelText("Email"), email);
-  await userEvent.type(screen.getByLabelText("Password"), password);
-  await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-}
-
-const pageTitle = (name) => screen.findByRole("heading", { level: 1, name });
+import { expect, test } from "vitest";
+import { fakeServer, logIn, openApp, pageTitle } from "./helpers.jsx";
 
 test("a correct login opens the datasets, without the admin link for an analyst", async () => {
   fakeServer();
