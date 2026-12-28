@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDatabase } from "../server/database.js";
+import { createDatabase, updateStatistics } from "../server/database.js";
 import { hashPassword } from "../server/security/passwords.js";
 
 export const DEMO_PASSWORD = "correct horse";
@@ -171,6 +171,7 @@ export async function seed(database, {
       await Sale.bulkCreate(batch, { transaction });
     }
   });
+  await updateStatistics(sequelize);
 
   if (importsDir !== undefined) {
     // A separate random sequence, so the file does not change the sales above.

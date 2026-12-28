@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { updateStatistics } from "../database.js";
 
 export const IMPORT_HEADER = "soldAt,productId,city,quantity,amount";
 const BATCH_SIZE = 5000;
@@ -56,10 +57,11 @@ async function readImportFile(importsDir, datasetId) {
 // becomes failed (requirements, section 5).
 export async function runImport({ sequelize, models }, datasetId, importsDir) {
   const { Dataset, Product, Sale } = models;
+  let sales;
   try {
     const text = await readImportFile(importsDir, datasetId);
     const productIds = new Set((await Product.findAll({ attributes: ["id"], raw: true })).map(({ id }) => id));
-    const sales = parseImportFile(text, productIds);
+    sales = parseImportFile(text, productIds);
     await sequelize.transaction(async (transaction) => {
       for (let start = 0; start < sales.length; start += BATCH_SIZE) {
         const batch = sales.slice(start, start + BATCH_SIZE).map((sale) => ({ ...sale, datasetId }));
@@ -67,10 +69,11 @@ export async function runImport({ sequelize, models }, datasetId, importsDir) {
       }
       await Dataset.update({ status: "ready" }, { where: { id: datasetId, status: "importing" }, transaction });
     });
-    return { importedSales: sales.length };
   } catch (error) {
     await Dataset.update({ status: "failed" }, { where: { id: datasetId, status: "importing" } });
     // Other errors (disk, database) are not shown in detail, so no internal information leaks.
     return { importError: error instanceof ImportError ? error.message : "The sales could not be saved" };
   }
+  await updateStatistics(sequelize);
+  return { importedSales: sales.length };
 }

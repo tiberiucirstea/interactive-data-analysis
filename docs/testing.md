@@ -1,7 +1,7 @@
 # Testing
 
-> Status: **M1 draft** — test plan. Results, the coverage report and the gap analysis are added in
-> M2 and M3.
+> Status: **M2** — test plan, the tests written so far and the first coverage report. The final
+> results and the gap analysis are completed in M3.
 > Owners: Tibi (server, DBP, load test), Raluca (client, WRK, end-to-end test).
 
 Each person writes the tests for their own code. Tests are added in the same pull request as the
@@ -19,7 +19,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 2. Server tests
 
-### Existing (66 tests)
+### Existing (70 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -30,15 +30,11 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Dataset catalogue and single dataset: what each role sees, status filter, invalid input | `server/tests/datasets.test.js` | 5 |
 | Sales list (filters, sorting, pagination, invalid input), facets, `/series`, which datasets each role can query | `server/tests/sales.test.js` | 9 |
 | Aggregates (total, average, count by month, category, city, product), filters, CSV export, invalid input | `server/tests/aggregates.test.js` | 7 |
-| Creating datasets, allowed and refused transitions, import (valid file, invalid line, missing file, retry), admin only | `server/tests/lifecycle.test.js` | 7 |
+| Creating datasets, allowed and refused transitions, import (valid file, invalid line, missing file, retry, statistics updated after the import), admin only | `server/tests/lifecycle.test.js` | 7 |
 | Saved analyses: saving, list, reopening, renaming, changing the settings, deleting; another user's analysis → `404` (INV-4, AC-2.6); names unique for each user (AC-2.4); only datasets the user can open; invalid input | `server/tests/analyses.test.js` | 7 |
 | Exchange rate with the local simulator: correct rate, asked once a day; provider error, malformed answer, timeout and no connection → `503` (AC-3.2, AC-3.3); invalid parameters; checking the provider's answer | `server/tests/exchangeRates.test.js` | 6 |
-
-### Planned
-
-| Area | What is checked | Requirement |
-|---|---|---|
-| Sensitive data | No response contains `passwordHash`, `passwordSalt` or a token hash (already checked for login and `/api/me`) | Security |
+| DBP: the seed creates the indexes and their statistics; pages (INV-2), totals and aggregates identical with and without the indexes; the measurement script | `server/tests/dbp.test.js` | 3 |
+| Sensitive data: no response of any endpoint, for any role, with or without a token, contains a password hash, a salt, a token hash or their field names | `server/tests/sensitiveData.test.js` | 1 |
 
 ## 3. Client tests
 
@@ -124,14 +120,28 @@ All tests must pass before a pull request is merged.
 
 ## 10. Results and gaps (M2 and M3)
 
-Coverage results:
+Coverage results for the server code (`server/**` and `scripts/**`, `npm run coverage`):
 
-| Date | Statements | Branches |
-|---|---:|---:|
-| | | |
+| Date | Tests | Statements | Branches |
+|---|---:|---:|---:|
+| 2026-12-28 (M2) | 70 | 94.6% | 89.86% |
+
+Lines that the tests do not run:
+
+| File | Lines | Why |
+|---|---|---|
+| `server/server.js` | 14–35 | Starts the server on a port and stops it on Ctrl+C. The tests start the app with `createApp` on a random port instead; checked by hand with `npm start`. |
+| `scripts/seed.js` | 194–207 | Command-line part. The tests call `seed()` directly; checked by hand with `npm run seed`. |
+| `scripts/measure-dbp.js` | 197–207 | Command-line part. The tests call `measure()` and `report()` directly; checked by hand with `npm run measure:dbp`. |
+| `server/app.js` | 50–53 | Request body larger than 16 kB (`413`) and an unexpected error (`500`). |
+| `server/database.js` | 21–22 | Closing the connection when the database file cannot be opened. |
+| `server/services/imports.js` | 51 | The import file exists but cannot be read (for example, no permission). |
+| `server/routes/analyses.js`, `server/routes/datasets.js` | 71, 95 | A database error other than a duplicate name while saving; it goes to the `500` handler. |
 
 Insufficiently tested functionality:
 
 | Functionality | What is not tested | Risk |
 |---|---|---|
-| | | |
+| Unexpected errors | No test causes a `500` or sends a body over 16 kB. The handler answers with a fixed message, without details. | Low |
+| Starting the server and the scripts from the command line | Only checked by hand. | Low |
+| Response times under load | The DBP measurements send one request at a time; the load test comes in M3 (`docs/capacity.md`). | Medium |

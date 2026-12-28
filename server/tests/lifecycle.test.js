@@ -159,6 +159,11 @@ test("a valid import file saves every sale and makes the dataset ready", async (
       { soldAt: "2026-01-06", productId: atlas.id, city: "Cluj-Napoca", quantity: 1, amount: 50.5 },
       { soldAt: "2026-02-28", productId: novel.id, city: "București", quantity: 3, amount: 90.25 },
     ]);
+    // The statistics used by the query planner are updated after the new sales (DBP).
+    const statistics = await models.Sale.sequelize.query(
+      "SELECT idx FROM sqlite_stat1 WHERE tbl = 'sales'", { type: "SELECT" },
+    );
+    assert.equal(statistics.length, 3);
   });
 });
 
