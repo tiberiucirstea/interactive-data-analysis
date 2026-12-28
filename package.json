@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config client/vite.config.js",
+    "build": "vite build --config client/vite.config.js",
     "start": "node --env-file-if-exists=.env server/server.js",
     "seed": "node --env-file-if-exists=.env scripts/seed.js",
     "measure:dbp": "node --env-file-if-exists=.env scripts/measure-dbp.js",
