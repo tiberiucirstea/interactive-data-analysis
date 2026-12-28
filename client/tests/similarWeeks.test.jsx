@@ -1,8 +1,11 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link } from "react-router-dom";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { errorAnswer, fakeServer, logIn, openApp } from "./helpers.jsx";
+
+// The chart has its own tests and is not needed here.
+vi.mock("../src/components/SalesChart.jsx", () => ({ default: () => null }));
 
 const FACETS = { categories: [], products: [], cities: [], dateRange: null };
 

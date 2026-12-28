@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { errorAnswer, fakeServer, listAnswer, logIn, openApp, pageTitle } from "./helpers.jsx";
 
-// The heavy computation has its own tests and is not needed here.
+// The chart and the heavy computation have their own tests and are not needed here.
+vi.mock("../src/components/SalesChart.jsx", () => ({ default: () => null }));
 vi.mock("../src/components/SimilarWeeks.jsx", () => ({ default: () => null }));
 
 const FACETS = {
