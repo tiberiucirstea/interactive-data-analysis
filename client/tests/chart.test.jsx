@@ -100,3 +100,61 @@ test("shows an error and loads the values after Try again", async () => {
   await userEvent.click(within(await chart()).getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("table", { name: "Total amount by month" })).toBeInTheDocument();
 });
+
+test("draws one bar for each group, in proportion to its value", async () => {
+  await openChart();
+  const drawing = await screen.findByRole("img", { name: "Bar chart: Total amount (RON) by month" });
+  const widths = [...drawing.querySelectorAll("rect")].map((bar) => Number(bar.getAttribute("width")));
+  expect(widths).toHaveLength(2);
+  expect(widths[0] / widths[1]).toBeCloseTo(1200.5 / 3400);
+});
+
+test("months can be drawn as a line, with a gap for a month without sales", async () => {
+  const months = ["2024-11", "2024-12", "2025-01", "2025-03"].map((key) => ({ key, label: key, value: 3400 }));
+  await openChart({
+    aggregates: () => Response.json({ data: months, meta: { indicator: "sum", groupBy: "month" } }),
+  });
+  await userEvent.selectOptions(await screen.findByLabelText("as"), "Line");
+  const drawing = await screen.findByRole("img", { name: "Line chart: Total amount (RON) by month" });
+  expect(drawing.querySelector("path").getAttribute("d").replace(/[^ML]/g, "")).toBe("MLLM");
+  const point = drawing.querySelector("[data-month='2025-03']");
+  await userEvent.hover(point);
+  expect(within(drawing).getByText("2025-03: 3,400.00")).toBeInTheDocument();
+  await userEvent.unhover(point);
+  expect(within(drawing).queryByText("2025-03: 3,400.00")).not.toBeInTheDocument();
+  expect(within(drawing).getByText("4K")).toBeInTheDocument();
+  expect(within(drawing).getByText("2025-02")).toBeInTheDocument();
+});
+
+test("one month is drawn as one point", async () => {
+  await openChart({
+    address: "/datasets/1?chartType=line",
+    aggregates: () => Response.json({ data: [GROUPS.month[0]], meta: { indicator: "sum", groupBy: "month" } }),
+  });
+  const point = (await screen.findByRole("img", { name: /^Line chart/ })).querySelector("circle");
+  expect(Number(point.getAttribute("cx"))).toBeGreaterThan(0);
+  expect(Number(point.getAttribute("cy"))).toBeGreaterThan(0);
+});
+
+test("groups that are not months are always drawn as bars", async () => {
+  await openChart({ address: "/datasets/1?chartType=line&groupBy=city" });
+  expect(await screen.findByRole("img", { name: "Bar chart: Total amount (RON) by city" })).toBeInTheDocument();
+  expect(screen.getByLabelText("as")).toBeDisabled();
+  await userEvent.selectOptions(screen.getByLabelText("Group by"), "Month");
+  expect(await screen.findByRole("img", { name: "Line chart: Total amount (RON) by month" })).toBeInTheDocument();
+});
+
+test("draws only the 20 largest values and says so; the table shows all of them", async () => {
+  const products = Array.from({ length: 25 }, (_, index) => (
+    { key: `${index}`, label: `Product ${index}`, value: index + 1 }));
+  await openChart({
+    address: "/datasets/1?groupBy=product",
+    aggregates: () => Response.json({ data: products, meta: { indicator: "sum", groupBy: "product" } }),
+  });
+  const drawing = await screen.findByRole("img", { name: /by product$/ });
+  expect(drawing.querySelectorAll("rect")).toHaveLength(20);
+  expect(within(drawing).getByText("Product 24")).toBeInTheDocument();
+  expect(within(drawing).queryByText("Product 4")).not.toBeInTheDocument();
+  expect(screen.getByText("The chart shows only the 20 largest values. The table shows all 25.")).toBeInTheDocument();
+  expect(within(screen.getByRole("table", { name: "Total amount by product" })).getAllByRole("row")).toHaveLength(26);
+});

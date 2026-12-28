@@ -1,6 +1,8 @@
 import { FILTERS, pickParameters } from "../api/parameters.js";
 import { useServerData } from "../api/useServerData.js";
 import { formatAmount, formatCount } from "../format.js";
+import BarChart from "./BarChart.jsx";
+import LineChart from "./LineChart.jsx";
 import LoadError from "./LoadError.jsx";
 import ScrollArea from "./ScrollArea.jsx";
 
@@ -10,6 +12,7 @@ const INDICATORS = {
   count: { name: "Number of sales", unit: "", format: formatCount },
 };
 const GROUPINGS = { month: "Month", category: "Category", city: "City", product: "Product" };
+const MAX_BARS = 20;
 
 // Months stay in date order. The other groups are shown from the largest value to the smallest.
 const inDisplayOrder = (groups, groupBy) =>
@@ -19,6 +22,7 @@ const inDisplayOrder = (groups, groupBy) =>
 export default function SalesChart({ datasetId, params, onChange }) {
   const indicator = params.get("indicator") ?? "sum";
   const groupBy = params.get("groupBy") ?? "month";
+  const chartType = params.get("chartType") === "line" ? "line" : "bar";
 
   const query = pickParameters(params, FILTERS);
   query.set("indicator", indicator);
@@ -36,6 +40,13 @@ export default function SalesChart({ datasetId, params, onChange }) {
         <label htmlFor="groupBy">Group by</label>{" "}
         <select id="groupBy" value={groupBy} onChange={(event) => onChange({ groupBy: event.target.value })}>
           {Object.entries(GROUPINGS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>{" "}
+        {/* A line shows a change in time, so only months can be drawn as a line. */}
+        <label htmlFor="chartType">as</label>{" "}
+        <select id="chartType" value={groupBy === "month" ? chartType : "bar"} disabled={groupBy !== "month"}
+          onChange={(event) => onChange({ chartType: event.target.value })}>
+          <option value="bar">Bars</option>
+          <option value="line">Line</option>
         </select>
       </p>
 
@@ -44,31 +55,46 @@ export default function SalesChart({ datasetId, params, onChange }) {
         {!loading && answer?.data.length === 0 && "There is nothing to show for these filters."}
       </p>
       {error && <LoadError error={error} onRetry={retry} />}
-      {answer?.data.length > 0 && <GroupsTable groups={answer.data} meta={answer.meta} />}
+      {answer?.data.length > 0 && <Result groups={answer.data} meta={answer.meta} chartType={chartType} />}
     </section>
   );
 }
 
+// The chart and the table with the same values.
 // "meta" says what the server calculated, so the titles are right even while a new choice is loading.
-function GroupsTable({ groups, meta }) {
+function Result({ groups, meta, chartType }) {
   const { name, unit, format } = INDICATORS[meta.indicator];
-  const grouping = GROUPINGS[meta.groupBy];
+  const byMonth = meta.groupBy === "month";
+  const ordered = inDisplayOrder(groups, meta.groupBy);
+  const drawn = byMonth ? ordered : ordered.slice(0, MAX_BARS);
+  const Drawing = byMonth && chartType === "line" ? LineChart : BarChart;
+  const by = `by ${GROUPINGS[meta.groupBy].toLowerCase()}`;
+
   return (
-    <ScrollArea label="Chart values" maxHeight="24rem">
-      <table>
-        <caption>{`${name} by ${grouping.toLowerCase()}`}</caption>
-        <thead>
-          <tr><th>{grouping}</th><th>{name + unit}</th></tr>
-        </thead>
-        <tbody>
-          {inDisplayOrder(groups, meta.groupBy).map((group) => (
-            <tr key={group.key}>
-              <td>{group.label}</td>
-              <td>{format(group.value)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </ScrollArea>
+    <>
+      <ScrollArea label="Chart drawing">
+        <Drawing groups={drawn} title={`${name}${unit} ${by}`} format={format} />
+      </ScrollArea>
+      {drawn.length < ordered.length && (
+        <p>{`The chart shows only the ${MAX_BARS} largest values. The table shows all ${formatCount(ordered.length)}.`}</p>
+      )}
+      {/* The key starts a new table for each choice, so it is shown from its first row. */}
+      <ScrollArea key={`${name} ${by}`} label="Chart values" maxHeight="24rem">
+        <table>
+          <caption>{`${name} ${by}`}</caption>
+          <thead style={{ position: "sticky", top: 0, background: "white" }}>
+            <tr><th>{GROUPINGS[meta.groupBy]}</th><th>{name + unit}</th></tr>
+          </thead>
+          <tbody>
+            {ordered.map((group) => (
+              <tr key={group.key}>
+                <td>{group.label}</td>
+                <td>{format(group.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollArea>
+    </>
   );
 }
