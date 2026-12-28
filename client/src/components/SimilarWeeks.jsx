@@ -3,6 +3,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import { runOnMainThread } from "../compute/runOnMainThread.js";
 import LoadError from "./LoadError.jsx";
 import MovingDot from "./MovingDot.jsx";
+import ScrollArea from "./ScrollArea.jsx";
 
 const seconds = (milliseconds) => `${(milliseconds / 1000).toFixed(2)} s`;
 
@@ -47,40 +48,44 @@ export default function SimilarWeeks({ datasetId }) {
       {pairs?.length === 0 && <p>The dataset needs sales from at least two weeks.</p>}
 
       {pairs?.length > 0 && (
-        <table>
-          <caption>Most similar weeks</caption>
-          <thead>
-            <tr><th>First week starts</th><th>Second week starts</th><th>Difference (RON)</th></tr>
-          </thead>
-          <tbody>
-            {pairs.map((pair) => (
-              <tr key={`${pair.firstWeek} ${pair.secondWeek}`}>
-                <td>{pair.firstWeek}</td>
-                <td>{pair.secondWeek}</td>
-                <td>{pair.difference.toFixed(2)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ScrollArea label="Similar weeks table">
+          <table>
+            <caption>Most similar weeks</caption>
+            <thead>
+              <tr><th>First week starts</th><th>Second week starts</th><th>Difference (RON)</th></tr>
+            </thead>
+            <tbody>
+              {pairs.map((pair) => (
+                <tr key={`${pair.firstWeek} ${pair.secondWeek}`}>
+                  <td>{pair.firstWeek}</td>
+                  <td>{pair.secondWeek}</td>
+                  <td>{pair.difference.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollArea>
       )}
 
       {runs.length > 0 && (
-        <table>
-          <caption>Measurements</caption>
-          <thead>
-            <tr><th>Run</th><th>Computation time</th><th>Total time</th><th>Longest pause</th></tr>
-          </thead>
-          <tbody>
-            {runs.map((run, index) => (
-              <tr key={index}>
-                <td>{index + 1}</td>
-                <td>{seconds(run.computationMs)}</td>
-                <td>{seconds(run.totalMs)}</td>
-                <td>{seconds(run.longestPauseMs)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ScrollArea label="Measurements table">
+          <table>
+            <caption>Measurements</caption>
+            <thead>
+              <tr><th>Run</th><th>Computation time</th><th>Total time</th><th>Longest pause</th></tr>
+            </thead>
+            <tbody>
+              {runs.map((run, index) => (
+                <tr key={index}>
+                  <td>{index + 1}</td>
+                  <td>{seconds(run.computationMs)}</td>
+                  <td>{seconds(run.totalMs)}</td>
+                  <td>{seconds(run.longestPauseMs)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollArea>
       )}
     </section>
   );

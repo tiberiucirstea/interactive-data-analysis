@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Link } from "react-router-dom";
 import { expect, test } from "vitest";
 import { errorAnswer, fakeServer, logIn, openApp } from "./helpers.jsx";
 
@@ -13,14 +14,17 @@ const seriesOfDays = (count) => ({
   amount: Array(count).fill(100),
 });
 
-async function openExplore(series) {
+async function openExplore(series, extra) {
   const fetch = fakeServer({
     "/api/datasets/1/facets": () => Response.json({ data: FACETS }),
     "/api/datasets/1/series": series,
     "/api/datasets/1/sales": () => Response.json({ data: [], meta: { total: 0, offset: 0, limit: 25 } }),
+    "/api/datasets/2/facets": () => Response.json({ data: FACETS }),
+    "/api/datasets/2/sales": () => Response.json({ data: [], meta: { total: 0, offset: 0, limit: 25 } }),
+    "/api/datasets/2": () => Response.json({ data: { id: "2", name: "Sales 2026" } }),
     "/api/datasets/1": () => Response.json({ data: { id: "1", name: "Sales 2025" } }),
   });
-  openApp("/datasets/1");
+  openApp("/datasets/1", extra);
   await logIn();
   return () => fetch.mock.calls.filter(([path]) => path.endsWith("/series")).length;
 }
@@ -58,4 +62,16 @@ test("when the sales cannot be loaded, Try again runs the computation", async ()
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("table", { name: "Most similar weeks" })).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("opening another dataset removes the results of the previous one", async () => {
+  await openExplore(
+    () => Response.json({ data: seriesOfDays(14) }),
+    <Link to="/datasets/2">Other dataset</Link>,
+  );
+  await userEvent.click(await runButton());
+  expect(await screen.findByRole("table", { name: "Most similar weeks" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "Other dataset" }));
+  expect(await screen.findByRole("heading", { name: "Sales 2026" })).toBeInTheDocument();
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });

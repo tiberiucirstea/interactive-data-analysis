@@ -1,6 +1,7 @@
 import { useServerData } from "../api/useServerData.js";
 import LoadError from "./LoadError.jsx";
 import SalesTable from "./SalesTable.jsx";
+import ScrollArea from "./ScrollArea.jsx";
 
 const PAGE_SIZE = 25;
 const SENT_TO_SERVER = ["from", "to", "categoryId", "productId", "city", "sort", "order"];
@@ -43,13 +44,21 @@ export default function SalesList({ datasetId, params, onChange }) {
         {!loading && answer && (total === 0 ? "No sales match these filters." : `${total.toLocaleString("en-US")} sales`)}
       </p>
       {error && <LoadError error={error} onRetry={retry} />}
-      {total > 0 && (
+      {!loading && page > pageCount && total > 0 && (
+        <p>
+          {`Page ${page.toLocaleString("en-US")} does not exist. `}
+          <button type="button" onClick={() => onChange({ page: pageCount })}>Go to the last page</button>
+        </p>
+      )}
+      {total > 0 && page <= pageCount && (
         <>
-          <SalesTable sales={answer.data} />
+          <ScrollArea label="Sales table">
+            <SalesTable sales={answer.data} />
+          </ScrollArea>
           <p>
             <button type="button" disabled={page === 1} onClick={() => onChange({ page: page - 1 })}>Previous</button>
             {` Page ${page.toLocaleString("en-US")} of ${pageCount.toLocaleString("en-US")} `}
-            <button type="button" disabled={page >= pageCount} onClick={() => onChange({ page: page + 1 })}>Next</button>
+            <button type="button" disabled={page === pageCount} onClick={() => onChange({ page: page + 1 })}>Next</button>
           </p>
         </>
       )}
