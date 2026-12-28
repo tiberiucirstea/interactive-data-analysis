@@ -19,29 +19,27 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 2. Server tests
 
-### Existing (45 tests)
+### Existing (53 tests)
 
 | Area | File | Tests |
 |---|---|---:|
 | Health check and error format | `server/tests/health.test.js` | 3 |
 | Models and constraints (INV-6) | `server/tests/models.test.js` | 9 |
-| Seed data | `server/tests/seed.test.js` | 4 |
+| Seed data and the sample import file | `server/tests/seed.test.js` | 5 |
 | Login, logout, `/api/me`, expired and revoked tokens, roles | `server/tests/auth.test.js` | 8 |
 | Dataset catalogue and single dataset: what each role sees, status filter, invalid input | `server/tests/datasets.test.js` | 5 |
 | Sales list (filters, sorting, pagination, invalid input), facets, `/series`, which datasets each role can query | `server/tests/sales.test.js` | 9 |
 | Aggregates (total, average, count by month, category, city, product), filters, CSV export, invalid input | `server/tests/aggregates.test.js` | 7 |
+| Creating datasets, allowed and refused transitions, import (valid file, invalid line, missing file, retry), admin only | `server/tests/lifecycle.test.js` | 7 |
 
 ### Planned
 
 | Area | What is checked | Requirement |
 |---|---|---|
 | Sensitive data | No response contains `passwordHash`, `passwordSalt` or a token hash (already checked for login and `/api/me`) | Security |
-| Roles | An analyst who tries an admin operation → `403` | AC-4.4 |
-| Dataset states | Allowed transitions work; others → `409` and the state does not change | INV-5, AC-4.2, AC-4.3 |
 | Saved analyses | Another user's analysis → `404` for reading, changing and deleting | INV-4, AC-2.6 |
 | Saving an analysis | An empty name → `400`; a name the same user already has → `409`; two users can use the same name | AC-2.4 |
 | Exchange rate | Correct rate; timeout or provider error → `503` | AC-3.2, AC-3.3 |
-| Import | A valid file makes the dataset `ready`; a missing file or an invalid row makes it `failed` and saves no sale; retry works | INV-6, section 5 |
 
 ## 3. Client tests
 
