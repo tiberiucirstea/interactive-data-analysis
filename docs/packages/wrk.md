@@ -1,7 +1,7 @@
 # WRK — Browser Worker Computation
 
-> Status: **M2** — problem, alternatives, measurement plan and the measured main-thread version.
-> The Web Worker version is built in M3; the final decision goes into `docs/adr/`. Owner: Raluca.
+> Status: **M3** — both versions are built. The measurements of the worker and the final decision
+> (`docs/adr/`) are added next. Owner: Raluca.
 
 ## 1. Problem
 
@@ -71,10 +71,12 @@ comparison.
 We start with a copy, measure it, and use a transfer only if the copy takes a significant time.
 
 ### C. Messages, progress and cancellation
-- The page sends `start` with the data; the worker answers with `progress`, then `result` or `error`.
+- The page sends the sales; the worker answers with `progress` messages, then one `result`. If its code
+  fails, the browser tells the page through the worker's `error` event.
 - Progress is sent about once per percent, not for every pair, to keep the messaging overhead low.
-- **Cancellation:** `worker.terminate()` stops the work at once, and a new worker is created for the
-  next run. The alternative, a `cancel` message, is read only when the worker pauses its loop.
+- **Cancellation:** `worker.terminate()`. The page is ready for a new run at once, and the browser stops
+  the thread shortly after. Every run creates a new worker. Leaving the page also stops the worker.
+  The alternative, a `cancel` message, is read only when the worker pauses its loop.
 
 ### D. How the same result is guaranteed (INV-1)
 - **One pure function** in `client/src/compute/`, imported by both the page and the worker (chosen direction).
@@ -126,6 +128,11 @@ pause with the worker, but not a shorter computation time.
 - Overlapping weeks are never compared; equal differences always have the same order.
 - The input data is not changed by the computation.
 - After cancellation, no result is shown and a new run works.
+- The progress grows up to 100%; an error in the worker is shown and the run can be repeated; leaving the
+  page stops the worker.
+
+The automated tests run the real worker code with copied messages, but on the same thread, because the
+simulated browser page has no workers. The real worker is checked in a browser.
 
 ## 6. Decision
 

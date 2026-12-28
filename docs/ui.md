@@ -99,7 +99,8 @@ Analysts see only `ready` datasets (AC-1.1).
 - **Export** downloads the chart result, not the list of sales (AC-3.1).
 - If the exchange rate is unavailable, amounts stay in RON and a message is shown (AC-3.3).
 - **Weeks with similar sales** is the heavy computation of the WRK package. The two buttons run the
-  same computation, so that the difference in responsiveness is visible.
+  same computation, so that the difference in responsiveness is visible. The worker also shows its
+  progress and a **Cancel** button, and the table of measurements shows which version each run used.
 
 ## 5. My analyses
 

@@ -45,12 +45,17 @@ function dailyTotals({ soldAt, productId, city, amount }) {
 
 // Compares every two weeks that do not overlap and returns the most similar pairs.
 // A week is any 7 consecutive days. Equal differences are ordered by start date.
-export function findSimilarWeeks(series, limit = 10) {
+// "onProgress" is called each time another percent of the pairs is done.
+export function findSimilarWeeks(series, limit = 10, onProgress = () => {}) {
   if (series.soldAt.length === 0) return [];
   const { totals, firstDay, dayCount, valuesPerDay } = dailyTotals(series);
   const lastStart = dayCount - WEEK_DAYS;
   const weekLength = WEEK_DAYS * valuesPerDay;
   const best = [];
+  const firstWeeks = Math.max(0, lastStart - WEEK_DAYS + 1);
+  const pairCount = (firstWeeks * (firstWeeks + 1)) / 2;
+  let pairsDone = 0;
+  let percent = 0;
 
   for (let first = 0; first <= lastStart; first += 1) {
     for (let second = first + WEEK_DAYS; second <= lastStart; second += 1) {
@@ -60,6 +65,13 @@ export function findSimilarWeeks(series, limit = 10) {
         best.sort((a, b) => a.difference - b.difference || a.first - b.first || a.second - b.second);
         if (best.length > limit) best.pop();
       }
+    }
+    // The first weeks have the most pairs, so the progress counts pairs, not weeks.
+    pairsDone += Math.max(0, firstWeeks - first);
+    const newPercent = Math.floor((pairsDone / pairCount) * 100);
+    if (newPercent > percent) {
+      percent = newPercent;
+      onProgress(percent);
     }
   }
 
