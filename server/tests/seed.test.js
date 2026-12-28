@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createDatabase } from "../database.js";
 import { verifyPassword } from "../security/passwords.js";
+import { parseImportFile } from "../services/imports.js";
 import { DEMO_PASSWORD, seed } from "../../scripts/seed.js";
 
 async function seeded(options, run) {
@@ -58,4 +62,25 @@ test("passwords are stored only as scrypt hashes", async () => {
     assert.equal(await verifyPassword(DEMO_PASSWORD, user), true);
     assert.equal(await verifyPassword("wrong password", user), false);
   });
+});
+
+test("seed writes a valid import file for the draft dataset, without changing the other sales", async () => {
+  const importsDir = await mkdtemp(join(tmpdir(), "imports-"));
+  try {
+    let withoutFile;
+    await seeded({ sales: 300 }, async ({ models }) => {
+      withoutFile = JSON.stringify(await models.Sale.findAll({ raw: true, order: [["id", "ASC"]] }));
+    });
+    await seeded({ sales: 300, importsDir, importSales: 40 }, async ({ models }) => {
+      assert.equal(JSON.stringify(await models.Sale.findAll({ raw: true, order: [["id", "ASC"]] })), withoutFile);
+      const draft = await models.Dataset.findOne({ where: { status: "draft" } });
+      const text = await readFile(join(importsDir, `${draft.id}.csv`), "utf8");
+      const productIds = new Set((await models.Product.findAll()).map((product) => product.id));
+      const sales = parseImportFile(text, productIds);
+      assert.equal(sales.length, 40);
+      assert.ok(sales.every(({ soldAt }) => soldAt >= "2026-01-01" && soldAt <= "2026-12-31"));
+    });
+  } finally {
+    await rm(importsDir, { recursive: true, force: true });
+  }
 });

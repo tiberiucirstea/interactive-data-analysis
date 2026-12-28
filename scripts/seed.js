@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createDatabase } from "../server/database.js";
 import { hashPassword } from "../server/security/passwords.js";
@@ -26,8 +28,11 @@ const USERS = [
   ["ana@example.test", "Ana", "analyst"],
   ["mihai@example.test", "Mihai", "analyst"],
 ];
+const DAY_MS = 86_400_000;
 const FIRST_DAY = Date.UTC(2024, 0, 1);
 const DAY_COUNT = 731;
+const IMPORT_FIRST_DAY = Date.UTC(2026, 0, 1);
+const IMPORT_DAY_COUNT = 365;
 const BATCH_SIZE = 5000;
 
 // Seasonal demand per category, by month (0 = January).
@@ -78,8 +83,47 @@ function weightedPicker(weights, random) {
 }
 
 const round2 = (value) => Math.round(value * 100) / 100;
+const daysFrom = (first, count) => Array.from({ length: count }, (_, index) => new Date(first + index * DAY_MS));
 
-export async function seed(database, { sales = 100_000, randomSeed = 2026, password = DEMO_PASSWORD } = {}) {
+// Returns a function that makes one random sale on one of the given days.
+function salePicker(days, productsByCategory, random) {
+  const pickDay = weightedPicker(days.map(dayFactor), random);
+  const pickCity = weightedPicker(CITIES.map(([, weight]) => weight), random);
+  const categoryPickers = Array.from({ length: 12 }, (_, month) =>
+    weightedPicker(CATEGORIES.map(({ name }) => categoryFactor(name, month)), random));
+  const pickQuantity = weightedPicker([60, 25, 10, 3, 2], random);
+  return () => {
+    const day = days[pickDay()];
+    const categoryProducts = productsByCategory[categoryPickers[day.getUTCMonth()]()];
+    const product = categoryProducts[Math.floor(random() * categoryProducts.length)];
+    const quantity = pickQuantity() + 1;
+    return {
+      productId: product.id,
+      city: CITIES[pickCity()][0],
+      soldAt: day.toISOString().slice(0, 10),
+      quantity,
+      amount: round2(Number(product.unitPrice) * quantity),
+    };
+  };
+}
+
+// The sample file that the import of the draft dataset reads (requirements, section 5).
+async function writeImportFile(importsDir, datasetId, nextSale, count) {
+  const lines = ["soldAt,productId,city,quantity,amount"];
+  for (let index = 0; index < count; index += 1) {
+    const { soldAt, productId, city, quantity, amount } = nextSale();
+    lines.push([soldAt, productId, city, quantity, amount].join(","));
+  }
+  await mkdir(importsDir, { recursive: true });
+  const file = join(importsDir, `${datasetId}.csv`);
+  await writeFile(file, `${lines.join("\n")}\n`);
+  return file;
+}
+
+// importsDir: where to write the sample import file; without it, no file is written (tests).
+export async function seed(database, {
+  sales = 100_000, randomSeed = 2026, password = DEMO_PASSWORD, importsDir, importSales = 1000,
+} = {}) {
   const { sequelize, models } = database;
   const { User, Dataset, Category, Product, Sale } = models;
   const random = createRandom(randomSeed);
@@ -110,40 +154,31 @@ export async function seed(database, { sales = 100_000, randomSeed = 2026, passw
   const productsByCategory = categories.map((category) =>
     products.filter((product) => product.categoryId === category.id));
 
-  const [readyDataset] = await Dataset.bulkCreate([
+  const [readyDataset, draftDataset] = await Dataset.bulkCreate([
     { name: "Online shop sales 2024-2025", status: "ready",
       description: "Synthetic sales of an online shop in Romania, January 2024 to December 2025." },
     { name: "Online shop sales 2026", status: "draft",
       description: "Empty dataset used to demonstrate the dataset lifecycle." },
   ]);
 
-  const days = Array.from({ length: DAY_COUNT }, (_, index) => new Date(FIRST_DAY + index * 86_400_000));
-  const pickDay = weightedPicker(days.map(dayFactor), random);
-  const pickCity = weightedPicker(CITIES.map(([, weight]) => weight), random);
-  const categoryPickers = Array.from({ length: 12 }, (_, month) =>
-    weightedPicker(CATEGORIES.map(({ name }) => categoryFactor(name, month)), random));
-  const pickQuantity = weightedPicker([60, 25, 10, 3, 2], random);
-
+  const nextSale = salePicker(daysFrom(FIRST_DAY, DAY_COUNT), productsByCategory, random);
   await sequelize.transaction(async (transaction) => {
     for (let start = 0; start < sales; start += BATCH_SIZE) {
       const batch = [];
       for (let index = start; index < Math.min(start + BATCH_SIZE, sales); index += 1) {
-        const day = days[pickDay()];
-        const categoryProducts = productsByCategory[categoryPickers[day.getUTCMonth()]()];
-        const product = categoryProducts[Math.floor(random() * categoryProducts.length)];
-        const quantity = pickQuantity() + 1;
-        batch.push({
-          datasetId: readyDataset.id,
-          productId: product.id,
-          city: CITIES[pickCity()][0],
-          soldAt: day.toISOString().slice(0, 10),
-          quantity,
-          amount: round2(Number(product.unitPrice) * quantity),
-        });
+        batch.push({ datasetId: readyDataset.id, ...nextSale() });
       }
       await Sale.bulkCreate(batch, { transaction });
     }
   });
+
+  if (importsDir !== undefined) {
+    // A separate random sequence, so the file does not change the sales above.
+    const nextImportSale = salePicker(
+      daysFrom(IMPORT_FIRST_DAY, IMPORT_DAY_COUNT), productsByCategory, createRandom(randomSeed + 1),
+    );
+    await writeImportFile(importsDir, draftDataset.id, nextImportSale, importSales);
+  }
 
   return {
     users: users.length,
@@ -158,12 +193,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const storage = process.env.SQLITE_STORAGE
     ?? fileURLToPath(new URL("../data/app.sqlite", import.meta.url));
   const sales = Number(process.env.SEED_SALES ?? 100_000);
+  const importsDir = fileURLToPath(new URL("../data/imports/", import.meta.url));
   const started = performance.now();
   const database = await createDatabase({ storage });
   try {
-    const summary = await seed(database, { sales });
+    const summary = await seed(database, { sales, importsDir });
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     console.log(`Seeded ${storage} in ${seconds} s:`, summary);
+    console.log(`Sample import file for the draft dataset written in ${importsDir}`);
     console.log(`Demo users (local only): ${USERS.map(([email]) => email).join(", ")}; password "${DEMO_PASSWORD}"`);
   } finally {
     await database.close();

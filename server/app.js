@@ -1,10 +1,15 @@
+import { fileURLToPath } from "node:url";
 import express from "express";
 import { createAuthenticate, createAuthRouter, TOKEN_TTL_MS } from "./auth.js";
 import { createDatabase } from "./database.js";
 import { HttpError, sendError } from "./errors.js";
 import { createDatasetsRouter } from "./routes/datasets.js";
 
-export async function createApp({ storage = ":memory:", now = Date.now, tokenTtlMs = TOKEN_TTL_MS } = {}) {
+const IMPORTS_DIR = fileURLToPath(new URL("../data/imports/", import.meta.url));
+
+export async function createApp({
+  storage = ":memory:", now = Date.now, tokenTtlMs = TOKEN_TTL_MS, importsDir = IMPORTS_DIR,
+} = {}) {
   const database = await createDatabase({ storage });
   const app = express();
   app.disable("x-powered-by");
@@ -25,7 +30,7 @@ export async function createApp({ storage = ":memory:", now = Date.now, tokenTtl
   const { models } = database;
   const authenticate = createAuthenticate({ models, now });
   app.use("/api", createAuthRouter({ models, authenticate, now, tokenTtlMs }));
-  app.use("/api", createDatasetsRouter({ models, authenticate }));
+  app.use("/api", createDatasetsRouter({ database, authenticate, importsDir }));
 
   app.use("/api", (_req, res) => sendError(res, 404, "not_found", "Resource not found"));
 

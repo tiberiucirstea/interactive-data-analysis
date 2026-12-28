@@ -130,7 +130,9 @@ SQLite constraints (`NOT NULL`, `UNIQUE`, foreign keys, `CHECK`) protect the dat
 1 admin and 2 analysts (`admin@example.test`, `ana@example.test`, `mihai@example.test`; demo password
 for local use only), 5 categories, 200 products, 1 `ready` dataset with **100,000 sales**
 (2024–2025, 8 cities, weekend/November/December peaks and seasonal categories), plus 1 `draft`
-dataset for the lifecycle demo. `SEED_SALES` changes the number of sales.
+dataset for the lifecycle demo. `SEED_SALES` changes the number of sales. The seed also writes the
+sample import file of the `draft` dataset, `data/imports/2.csv` (1,000 sales in 2026), with a separate
+random sequence, so the file does not change the other sales.
 
 ## 3. API
 
@@ -161,8 +163,8 @@ dataset for the lifecycle demo. `SEED_SALES` changes the number of sales.
 | GET | `/api/me` | any user | Current user `{ id, email, displayName, role }`. |
 | GET | `/api/datasets` | analyst, admin | Catalogue, sorted by name, with `limit` (1–100, default 25) and `offset`. Analysts get `ready` only; `?status=` filters further (for an analyst, any other status gives an empty list). |
 | GET | `/api/datasets/:id` | analyst, admin | One dataset (analyst: `ready` only, otherwise `404`). |
-| POST | `/api/datasets` | admin | Create a dataset `{ name, description }` → status `draft`. |
-| POST | `/api/datasets/:id/transitions` | admin | `{ action: "start_import" \| "retry" \| "archive" \| "restore" }` → new state, or `409`. |
+| POST | `/api/datasets` | admin | Create a dataset `{ name, description }` → `201`, status `draft`; a name already used → `409 duplicate_name`. |
+| POST | `/api/datasets/:id/transitions` | admin | `{ action: "start_import" \| "retry" \| "archive" \| "restore" }` → the dataset in its new state, or `409 invalid_transition`. See *Dataset lifecycle and import*. |
 | GET | `/api/datasets/:id/facets` | analyst, admin | Values for the filter controls: the categories, products, cities and date range found in the dataset. |
 | GET | `/api/datasets/:id/sales` | analyst, admin | Filtered, sorted, paginated sales (see below). |
 | GET | `/api/datasets/:id/aggregates` | analyst, admin | Indicator grouped by a dimension; `?format=csv` downloads the same groups as a CSV file. |
@@ -278,6 +280,29 @@ never by loading all rows into memory (DBP).
 A page past the end is an empty list with `200`, not `404`.
 `/facets` and `/series` take no parameters. A dataset that does not exist, and one the caller may not
 see (an analyst asking for a dataset that is not `ready`), both return `404 not_found`.
+
+### Dataset lifecycle and import
+
+| Action | From | To |
+|---|---|---|
+| `start_import` | `draft` | `importing`, then `ready` or `failed` |
+| `retry` | `failed` | `importing`, then `ready` or `failed` |
+| `archive` | `ready` | `archived` |
+| `restore` | `archived` | `ready` |
+
+- The state is checked and changed by one SQL statement
+  (`UPDATE datasets SET status = 'importing' WHERE id = ? AND status = 'draft'`); if no row changes,
+  the answer is `409 invalid_transition` and nothing else happens. So two requests at the same time
+  cannot both start an import (INV-5).
+- `start_import` and `retry` run the import in the same request. The file is
+  `data/imports/<dataset id>.csv`, UTF-8, with the header `soldAt,productId,city,quantity,amount` and
+  one sale per line; values are separated by commas and are not quoted.
+- Every line is checked before anything is saved (INV-6). Then all sales and the change to `ready`
+  are saved in one transaction. After any problem no sale is saved and the dataset becomes `failed`.
+- The answer is the dataset in its new state, plus how the import ended:
+  `"meta": { "importedSales": 1000 }` or `"meta": { "importError": "Line 3: amount must be a number greater than 0, with at most 2 decimals" }`.
+  Errors that are not about the file (disk, database) are reported only as "The sales could not be saved".
+- If the server stops during an import, the dataset stays `importing`; this is a known limitation.
 
 ## 4. Authentication and authorization
 
