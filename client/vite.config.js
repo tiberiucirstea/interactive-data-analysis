@@ -12,4 +12,9 @@ export default defineConfig({
     // Requests to /api are sent to the Express server on port 3000.
     proxy: { "/api": "http://127.0.0.1:3000" },
   },
+  test: {
+    // Tests run in a simulated browser page.
+    environment: "jsdom",
+    setupFiles: "./tests/setup.js",
+  },
 });

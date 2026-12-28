@@ -46,15 +46,23 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 3. Client tests
 
-All client tests below are planned.
+### Existing (22 tests)
+
+| Area | File | Tests |
+|---|---|---:|
+| Similar weeks computation (WRK) | `client/src/compute/similarWeeks.test.js` | 9 |
+| Measuring how long the page is blocked | `client/src/compute/pauseMonitor.test.js` | 1 |
+| Sample data | `client/src/fixtures/sampleSeries.test.js` | 2 |
+| Requests to the server and their errors | `client/src/api/request.test.js` | 4 |
+| Login, logout, protected pages, admin link | `client/tests/login.test.jsx` | 6 |
+
+### Planned
 
 | Area | What is checked | Requirement |
 |---|---|---|
 | Sales table | One row for each sale received; a message when there are no sales | AC-1.7 |
 | Filters | Choosing a value shows only matching sales; "All" shows them all again | AC-1.2 |
 | Loading and errors | Loading message, error message, **Try again** button | AC-1.6, AC-1.7 |
-| Login | Wrong password shows an error; a correct one opens the catalogue | — |
-| Admin link | Visible to admins only | — |
 | Saving an analysis | An empty name is rejected; reopening restores the settings | AC-2.4, AC-2.5 |
 | Currency | If the rate is unavailable, amounts stay in RON and a message is shown | AC-3.3 |
 
