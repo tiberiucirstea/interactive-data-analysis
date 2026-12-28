@@ -38,9 +38,9 @@ test("lists the user's analyses, each with Open, Rename and Delete; Open has the
     .toEqual(["Books by city", "Cluj by month"]);
 
   expect(screen.getByRole("link", { name: "Open: Cluj by month" })).toHaveAttribute("href",
-    "/datasets/1?from=2025-01-01&to=2025-06-30&city=Cluj-Napoca&indicator=count&groupBy=month&chartType=line");
+    "/datasets/1?from=2025-01-01&to=2025-06-30&city=Cluj-Napoca&indicator=count&groupBy=month&chartType=line&currency=RON");
   expect(screen.getByRole("link", { name: "Open: Books by city" })).toHaveAttribute("href",
-    "/datasets/2?categoryId=3&productId=12&indicator=sum&groupBy=city&chartType=bar");
+    "/datasets/2?categoryId=3&productId=12&indicator=sum&groupBy=city&chartType=bar&currency=EUR");
   expect(screen.getByRole("button", { name: "Rename: Books by city" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Delete: Books by city" })).toBeInTheDocument();
   expect(screen.getByText("Showing the first 2 of 130 analyses.")).toBeInTheDocument();

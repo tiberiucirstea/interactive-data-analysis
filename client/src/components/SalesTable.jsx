@@ -1,7 +1,7 @@
 import { formatAmount } from "../format.js";
 
 // Shows a list of sales, one table row per sale.
-export default function SalesTable({ sales }) {
+export default function SalesTable({ sales, money }) {
   return (
     <table>
       <thead>
@@ -11,7 +11,7 @@ export default function SalesTable({ sales }) {
           <th>Category</th>
           <th>City</th>
           <th>Quantity</th>
-          <th>Amount (RON)</th>
+          <th>{`Amount (${money.currency})`}</th>
         </tr>
       </thead>
       <tbody>
@@ -22,7 +22,7 @@ export default function SalesTable({ sales }) {
             <td>{sale.category}</td>
             <td>{sale.city}</td>
             <td>{sale.quantity}</td>
-            <td>{formatAmount(sale.amount)}</td>
+            <td>{formatAmount(sale.amount * money.rate)}</td>
           </tr>
         ))}
       </tbody>

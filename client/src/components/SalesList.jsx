@@ -7,7 +7,7 @@ import ScrollArea from "./ScrollArea.jsx";
 const PAGE_SIZE = 25;
 
 // One page of sales. The server filters, sorts and divides them into pages.
-export default function SalesList({ datasetId, params, onChange }) {
+export default function SalesList({ datasetId, params, money, onChange }) {
   const pageParam = params.get("page") ?? "";
   const page = /^[1-9]\d{0,6}$/.test(pageParam) ? Number(pageParam) : 1;
 
@@ -52,7 +52,7 @@ export default function SalesList({ datasetId, params, onChange }) {
       {total > 0 && page <= pageCount && (
         <>
           <ScrollArea label="Sales table">
-            <SalesTable sales={answer.data} />
+            <SalesTable sales={answer.data} money={money} />
           </ScrollArea>
           <p>
             <button type="button" disabled={page === 1} onClick={() => onChange({ page: page - 1 })}>Previous</button>

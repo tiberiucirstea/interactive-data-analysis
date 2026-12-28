@@ -1,5 +1,6 @@
 import { FILTERS, pickParameters } from "../api/parameters.js";
 import { useServerData } from "../api/useServerData.js";
+import { downloadFile, toCsv } from "../exportFile.js";
 import { formatAmount, formatCount } from "../format.js";
 import BarChart from "./BarChart.jsx";
 import LineChart from "./LineChart.jsx";
@@ -7,9 +8,9 @@ import LoadError from "./LoadError.jsx";
 import ScrollArea from "./ScrollArea.jsx";
 
 const INDICATORS = {
-  sum: { name: "Total amount", unit: " (RON)", format: formatAmount },
-  avg: { name: "Average sale amount", unit: " (RON)", format: formatAmount },
-  count: { name: "Number of sales", unit: "", format: formatCount },
+  sum: { name: "Total amount", isAmount: true, format: formatAmount },
+  avg: { name: "Average sale amount", isAmount: true, format: formatAmount },
+  count: { name: "Number of sales", isAmount: false, format: formatCount },
 };
 const GROUPINGS = { month: "Month", category: "Category", city: "City", product: "Product" };
 const MAX_BARS = 20;
@@ -18,8 +19,10 @@ const MAX_BARS = 20;
 const inDisplayOrder = (groups, groupBy) =>
   groupBy === "month" ? groups : groups.toSorted((a, b) => b.value - a.value);
 
+const toCents = (value) => Math.round(value * 100) / 100;
+
 // One indicator of the filtered sales, calculated by the server for each month, category, city or product.
-export default function SalesChart({ datasetId, params, onChange }) {
+export default function SalesChart({ datasetId, params, money, onChange }) {
   const indicator = params.get("indicator") ?? "sum";
   const groupBy = params.get("groupBy") ?? "month";
   const chartType = params.get("chartType") === "line" ? "line" : "bar";
@@ -55,20 +58,39 @@ export default function SalesChart({ datasetId, params, onChange }) {
         {!loading && answer?.data.length === 0 && "There is nothing to show for these filters."}
       </p>
       {error && <LoadError error={error} onRetry={retry} />}
-      {answer?.data.length > 0 && <Result groups={answer.data} meta={answer.meta} chartType={chartType} />}
+      {answer?.data.length > 0 && (
+        <Result datasetId={datasetId} filters={Object.fromEntries(pickParameters(params, FILTERS))} groups={answer.data}
+          meta={answer.meta} chartType={chartType} money={money} loading={loading} />
+      )}
     </section>
   );
 }
 
-// The chart and the table with the same values.
+// The chart, the export buttons and the table with the same values.
 // "meta" says what the server calculated, so the titles are right even while a new choice is loading.
-function Result({ groups, meta, chartType }) {
-  const { name, unit, format } = INDICATORS[meta.indicator];
+function Result({ datasetId, filters, groups, meta, chartType, money, loading }) {
+  const { name, isAmount, format } = INDICATORS[meta.indicator];
   const byMonth = meta.groupBy === "month";
-  const ordered = inDisplayOrder(groups, meta.groupBy);
+  const unit = isAmount ? ` (${money.currency})` : "";
+  const ordered = inDisplayOrder(groups, meta.groupBy)
+    .map((group) => (isAmount ? { ...group, value: group.value * money.rate } : group));
   const drawn = byMonth ? ordered : ordered.slice(0, MAX_BARS);
   const Drawing = byMonth && chartType === "line" ? LineChart : BarChart;
   const by = `by ${GROUPINGS[meta.groupBy].toLowerCase()}`;
+
+  // The files have the values of the table, in the currency that is shown.
+  const fileName = `dataset-${datasetId}-${meta.indicator}-by-${meta.groupBy}${isAmount ? `-${money.currency}` : ""}`;
+  function exportCsv() {
+    const rows = ordered.map((group) => [group.label, toCents(group.value)]);
+    downloadFile(`${fileName}.csv`, "text/csv", toCsv([[GROUPINGS[meta.groupBy], name + unit], ...rows]));
+  }
+  function exportJson() {
+    const content = { datasetId, ...meta, filters };
+    if (isAmount) content.currency = money.currency;
+    if (isAmount && money.date) content.exchangeRate = { rate: money.rate, date: money.date };
+    content.data = ordered.map((group) => ({ ...group, value: toCents(group.value) }));
+    downloadFile(`${fileName}.json`, "application/json", JSON.stringify(content, null, 2));
+  }
 
   return (
     <>
@@ -78,6 +100,10 @@ function Result({ groups, meta, chartType }) {
       {drawn.length < ordered.length && (
         <p>{`The chart shows only the ${MAX_BARS} largest values. The table shows all ${formatCount(ordered.length)}.`}</p>
       )}
+      <p>
+        <button type="button" disabled={loading} onClick={exportCsv}>Export CSV</button>{" "}
+        <button type="button" disabled={loading} onClick={exportJson}>Export JSON</button>
+      </p>
       {/* The key starts a new table for each choice, so it is shown from its first row. */}
       <ScrollArea key={`${name} ${by}`} label="Chart values" maxHeight="24rem">
         <table>
