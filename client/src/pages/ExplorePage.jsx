@@ -1,6 +1,7 @@
 import { useState } from "react";
 import CityFilter from "../components/CityFilter.jsx";
 import SalesTable from "../components/SalesTable.jsx";
+import SimilarWeeks from "../components/SimilarWeeks.jsx";
 import { sampleSales } from "../fixtures/sampleSales.js";
 
 // Each city once, in alphabetical order.
@@ -16,6 +17,7 @@ export default function ExplorePage() {
       <h1>Explore sales</h1>
       <CityFilter cities={cities} value={city} onChange={setCity} />
       <SalesTable sales={visibleSales} />
+      <SimilarWeeks />
     </>
   );
 }

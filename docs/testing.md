@@ -109,7 +109,7 @@ One complete analyst workflow, in a real browser, with the real server and a sma
 | Command | What it runs | Status |
 |---|---|---|
 | `npm test` | Server tests | Available |
-| `npm run test:client` | Client tests | Planned, M2 |
+| `npm run test:client` | Client tests | Available |
 | `npm run coverage` | Server tests with the coverage report | Available |
 | `npm run test:e2e` | End-to-end test | Planned, M3 |
 
