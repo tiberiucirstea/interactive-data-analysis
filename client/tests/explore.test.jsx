@@ -92,6 +92,22 @@ test("the filters in the address are kept after login", async () => {
   await waitFor(() => expect(lastRequest()).toEqual({ city: "Iași", limit: "25", offset: "25" }));
 });
 
+test("a page after the last one shows a message with a button to the last page", async () => {
+  const lastRequest = await openExplore({ address: "/datasets/1?city=Ia%C8%99i&page=50" });
+  expect(await screen.findByText(/Page 50 does not exist/)).toBeInTheDocument();
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Go to the last page" }));
+  expect(await screen.findByText(/Page 3 of 3/)).toBeInTheDocument();
+  await waitFor(() => expect(lastRequest()).toEqual({ city: "Iași", limit: "25", offset: "50" }));
+});
+
+test("a filter value that is not in the dataset is still shown in the list", async () => {
+  await openExplore({ address: "/datasets/1?city=Atlantis" });
+  expect(await screen.findByLabelText("City")).toHaveDisplayValue("Atlantis (not available)");
+  await userEvent.selectOptions(screen.getByLabelText("City"), "All cities");
+  await waitFor(() => expect(screen.queryByRole("option", { name: /Atlantis/ })).not.toBeInTheDocument());
+});
+
 test("shows a message when no sale matches the filters", async () => {
   await openExplore({ sales: () => listAnswer([], { total: 0, offset: 0, limit: 25 }) });
   expect(await screen.findByText("No sales match these filters.")).toBeInTheDocument();

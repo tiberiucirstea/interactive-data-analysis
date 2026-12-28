@@ -5,10 +5,15 @@ import SalesFilters from "../components/SalesFilters.jsx";
 import SalesList from "../components/SalesList.jsx";
 import SimilarWeeks from "../components/SimilarWeeks.jsx";
 
-// Explores one dataset. The filters, sorting and page number are kept in the address, so the
-// browser's Back button works and every part of the page uses the same filters.
+// The key starts a new page for each dataset, so nothing from the previous one stays on the screen.
 export default function ExplorePage() {
   const { datasetId } = useParams();
+  return <DatasetExplorer key={datasetId} datasetId={datasetId} />;
+}
+
+// Explores one dataset. The filters, sorting and page number are kept in the address, so the
+// browser's Back button works and every part of the page uses the same filters.
+function DatasetExplorer({ datasetId }) {
   const [params, setParams] = useSearchParams();
   const dataset = useServerData(`/api/datasets/${datasetId}`);
 

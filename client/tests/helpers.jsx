@@ -37,12 +37,14 @@ export function fakeServer(routes = {}) {
   return fetch;
 }
 
-export function openApp(path) {
+// "extra" is shown next to the application, for example a link used only by one test.
+export function openApp(path, extra) {
   render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
         <App />
       </AuthProvider>
+      {extra}
     </MemoryRouter>,
   );
 }

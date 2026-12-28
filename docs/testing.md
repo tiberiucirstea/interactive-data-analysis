@@ -38,7 +38,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 3. Client tests
 
-### Existing (36 tests)
+### Existing (39 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -47,8 +47,8 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Requests to the server and their errors | `client/src/api/request.test.js` | 4 |
 | Login, logout, protected pages, admin link | `client/tests/login.test.jsx` | 6 |
 | Dataset catalogue: loading, list, empty list, error and retry, expired session | `client/tests/datasets.test.jsx` | 4 |
-| Similar weeks on the page: result, times, loading the sales once, errors | `client/tests/similarWeeks.test.jsx` | 3 |
-| Explore page: sales table, filters, sorting, pages, empty result, errors | `client/tests/explore.test.jsx` | 9 |
+| Similar weeks on the page: result, times, loading the sales once, changing the dataset, errors | `client/tests/similarWeeks.test.jsx` | 4 |
+| Explore page: sales table, filters, sorting, pages, unknown page or filter value, empty result, errors | `client/tests/explore.test.jsx` | 11 |
 
 ### Planned
 

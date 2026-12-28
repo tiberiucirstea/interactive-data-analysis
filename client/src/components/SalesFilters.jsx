@@ -1,12 +1,15 @@
 import { useServerData } from "../api/useServerData.js";
 import LoadError from "./LoadError.jsx";
 
+// A value from the address that is not in the list is still shown, so the user sees what filters the sales.
 function SelectFilter({ id, label, allLabel, options, value, onChange }) {
+  const known = value === "" || options.some((option) => option.id === value);
   return (
     <>
       <label htmlFor={id}>{label}</label>{" "}
       <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">{allLabel}</option>
+        {!known && <option value={value}>{`${value} (not available)`}</option>}
         {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
       </select>{" "}
     </>
