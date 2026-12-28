@@ -27,8 +27,9 @@
 
 - **Development:** `npm start` runs the API on port 3000; `npm run dev` runs Vite, which proxies `/api` to the API.
 - **Production:** `npm run build` builds the SPA; Express serves the built files and the API from the same origin.
-- **Layering:** routes handle HTTP only (parse, validate, respond); services hold business rules and queries;
-  models define tables and constraints. Routes never build SQL; services never touch `req`/`res`.
+- **Layering:** routes (`server/routes/`) handle HTTP only (parse, validate, respond); services
+  (`server/services/`) hold business rules and queries; models (`server/models/`) define tables and
+  constraints. Routes never build SQL; services never touch `req`/`res`.
 
 ## 2. Data model
 
@@ -162,7 +163,7 @@ dataset for the lifecycle demo. `SEED_SALES` changes the number of sales.
 | GET | `/api/datasets/:id` | analyst, admin | One dataset (analyst: `ready` only, otherwise `404`). |
 | POST | `/api/datasets` | admin | Create a dataset `{ name, description }` → status `draft`. |
 | POST | `/api/datasets/:id/transitions` | admin | `{ action: "start_import" \| "retry" \| "archive" \| "restore" }` → new state, or `409`. |
-| GET | `/api/datasets/:id/facets` | analyst, admin | Values for the filter controls: categories, products, cities, date range. |
+| GET | `/api/datasets/:id/facets` | analyst, admin | Values for the filter controls: the categories, products, cities and date range found in the dataset. |
 | GET | `/api/datasets/:id/sales` | analyst, admin | Filtered, sorted, paginated sales (see below). |
 | GET | `/api/datasets/:id/aggregates` | analyst, admin | Indicator grouped by a dimension; `?format=csv` returns `text/csv` for export. |
 | GET | `/api/datasets/:id/series` | analyst, admin | Compact column arrays (`soldAt`, `productId`, `city`, `amount`) of all sales in the dataset, for the client computation (WRK). |
@@ -184,6 +185,22 @@ dataset for the lifecycle demo. `SEED_SALES` changes the number of sales.
 
 `product` and `category` are names, loaded with the sale in the same query (join, no N+1).
 `amount` is in RON.
+
+**Facets** (`GET /api/datasets/:id/facets`) — values for the filter controls, taken from the sales
+of the dataset (a category or product without sales in it is not listed):
+
+```json
+{
+  "data": {
+    "categories": [{ "id": "2", "name": "Books" }],
+    "products":   [{ "id": "65", "name": "Atlas Basic", "categoryId": "2" }],
+    "cities":     ["Brașov", "București"],
+    "dateRange":  { "from": "2024-01-01", "to": "2025-12-31" }
+  }
+}
+```
+
+Lists are sorted by name; `dateRange` is `null` when the dataset has no sales.
 
 **Series** (`GET /api/datasets/:id/series`) — input of the WRK computation, which finds weeks with
 similar sales by comparing how much of each product was sold in each city (details in
@@ -224,10 +241,13 @@ similar sales by comparing how much of each product was sold in each city (detai
 **`GET /api/datasets/:id/aggregates`** — same filters, plus `indicator` (`sum` \| `avg` \| `count`),
 `groupBy` (`month` \| `category` \| `city` \| `product`), optional `format=csv`.
 
-Rules: unknown or repeated parameters → `400`; sort columns come from an **allowlist** (never from raw
-input); `id` is always the last sort key, so equal values never move between pages (INV-2);
-filtering and aggregation run in SQL, never by loading all rows into memory (DBP).
+Rules: unknown or repeated parameters → `400 validation_failed`, with a message that names the
+parameter; sort columns come from an **allowlist** (never from raw input); `id` is always the last
+sort key, so equal values never move between pages (INV-2); filtering and aggregation run in SQL,
+never by loading all rows into memory (DBP).
 A page past the end is an empty list with `200`, not `404`.
+`/facets` and `/series` take no parameters. A dataset that does not exist, and one the caller may not
+see (an analyst asking for a dataset that is not `ready`), both return `404 not_found`.
 
 ## 4. Authentication and authorization
 
