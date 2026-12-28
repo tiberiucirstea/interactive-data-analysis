@@ -62,7 +62,17 @@ export function defineModels(sequelize) {
       type: "DECIMAL(12,2) CHECK (\"amount\" > 0)", allowNull: false,
       validate: { isDecimal: true, min: 0.01 },
     },
-  }, { tableName: "sales", timestamps: false });
+  }, {
+    tableName: "sales",
+    timestamps: false,
+    // Chosen from measurements (docs/packages/dbp.md). Every query on sales names one dataset, so each
+    // index starts with datasetId. The last columns let some queries read only the index.
+    indexes: [
+      { name: "sales_dataset_sold_at", fields: ["datasetId", "soldAt"] },
+      { name: "sales_dataset_city", fields: ["datasetId", "city", "soldAt", "amount"] },
+      { name: "sales_dataset_product", fields: ["datasetId", "productId", "soldAt", "amount"] },
+    ],
+  });
 
   const SavedAnalysis = sequelize.define("SavedAnalysis", {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },

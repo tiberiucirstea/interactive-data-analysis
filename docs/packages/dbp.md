@@ -1,7 +1,7 @@
 # DBP — Data-Intensive Query Optimization
 
-> Status: **M1 draft** — problem, alternatives and measurement plan.
-> Experiments and results are added in M2; the final decision goes into `docs/adr/`.
+> Status: **M2** — problem, alternatives, measurement plan, first measurements and the decision
+> (`docs/adr/001-sales-indexes.md`). The load test in M3 measures the same queries under load.
 > Owner: Tibi.
 
 ## 1. Problem
@@ -16,7 +16,7 @@ Typical queries:
 | ID | Query | Example |
 |---|---|---|
 | Q1 | Page of sales, newest first | `sort=soldAt&order=desc&limit=25&offset=0` |
-| Q2 | Page deep in the result | same, `offset=50000` |
+| Q2 | Page in the middle of the result | same, `offset=50000` |
 | Q3 | Date range + city filter | `from=2025-01-01&to=2025-03-31&city=Cluj-Napoca` |
 | Q4 | Category filter | `categoryId=2` (needs `sales → products`) |
 | Q5 | Aggregate by month | `indicator=sum&groupBy=month` |
@@ -38,30 +38,43 @@ The baseline is measured first, so every optimization has a "before".
   (`productId`) for the category join; a covering index (`datasetId`, `soldAt`, `amount`) for aggregations.
 - **Pros:** large speed-up for filters and sorting. **Cons:** more disk, slower inserts and seed,
   an index helps only queries whose shape matches it.
+- **Result:** chosen, three indexes (section 4). `id` is not needed at the end of an index, because
+  SQLite stores the row id (here `id`) in every index.
 
 ### B. Offset pagination vs cursor (keyset) pagination
 - **Offset** (`LIMIT 25 OFFSET 50000`): simple, allows jumping to any page;
   the database still walks over all skipped rows, so deep pages get slower (Q2).
 - **Cursor** (`WHERE (soldAt, id) < (:lastSoldAt, :lastId) LIMIT 25`): constant cost per page,
   no shifting when rows are inserted; no direct jump to page N, more complex API.
+- **Result:** measured, not adopted for now. With the index, the page at offset 50,000 takes 56 ms
+  with an offset and 1 ms with a cursor. 56 ms is far below the 500 ms objective, and the page shows
+  page numbers, so we keep the offset.
 
 ### C. Total count
 - `COUNT(*)` on every request (exact, but costs a second query) vs counting only on the first page
   and reusing it vs no total at all ("next page exists").
+- **Result:** we keep the exact count. With the indexes it reads only an index: about 5 ms for all
+  100,000 sales, and much less with filters.
 
 ### D. Category filter
 - **Join** `sales → products` (normalized, no duplication) vs **denormalized** `categoryId` column in
   `sales` (faster filters and grouping; must stay consistent with the product, written only by the
   seed/import).
+- **Result:** we keep the join. With the index on (`datasetId`, `productId`, …), SQLite reads the
+  category's products first and then only their sales: Q4 went from 44 ms to 7 ms.
 
 ### E. Where aggregation runs
 - **SQL `GROUP BY`** (chosen direction) vs loading rows and aggregating in JavaScript (rejected:
   breaks the "no loading everything in memory" rule) vs a **pre-aggregated summary table**
   (monthly totals; very fast, but must be rebuilt when data changes).
+- **Result:** we keep `GROUP BY`. Q5 reads only an index and takes 36 ms, far below the 1 s objective,
+  so a summary table is not needed.
 
 ### F. Loading related data (N+1)
 - Eager loading with `include` (one query with a join) vs a query per sale for its product
   (N+1 queries). We count the SQL queries per request to prove there is no N+1.
+- **Result:** a page of sales runs 2 statements (the count and the page with its joins), an
+  aggregate 1 or 2 (the second reads the names of the groups), whatever the page size. No N+1.
 
 ## 4. Measurement plan
 
@@ -74,18 +87,70 @@ The baseline is measured first, so every optimization has a "before".
   with every result. Results are compared only on the same machine.
 - **Query count:** Sequelize `logging` counts SQL statements per request (N+1 check).
 
-Results table (filled in M2):
+How to repeat the measurements on another machine:
 
-| Query | Baseline median / p95 | After optimization median / p95 | Plan before → after |
+```bash
+npm run seed                                  # 100,000 sales, with the indexes and their statistics
+npm run measure:dbp -- --without-indexes      # baseline, on a temporary copy without indexes
+npm run measure:dbp                           # with the indexes
+```
+
+`scripts/measure-dbp.js` prints the environment, a table of times (in the service layer and through
+HTTP) and the plan of every SQL statement.
+
+### Results
+
+Median / p95 in milliseconds, in the service layer, 20 runs after 3 warm-up runs. Environment:
+Intel Xeon 2.60 GHz × 4, 16 GB RAM, Linux, Node.js 22.23.5, SQLite 3.52.0, database file.
+Through HTTP each query takes about 3 ms more.
+
+| Query | Before | After | Plan before → after |
 |---|---|---|---|
-| Q1 | | | |
-| Q2 | | | |
-| Q3 | | | |
-| Q4 | | | |
-| Q5 | | | |
-| Q6 | | | |
+| Q1 | 37.8 / 38.6 | 8.0 / 8.8 | `SCAN Sale` + `TEMP B-TREE FOR ORDER BY` → `SEARCH … INDEX sales_dataset_sold_at`, no sorting |
+| Q2 | 181.7 / 188.2 | 55.7 / 58.1 | same as Q1; the 50,000 skipped rows are still read, but from the index |
+| Q3 | 31.8 / 32.3 | 2.4 / 2.9 | `SCAN Sale` → `SEARCH … INDEX sales_dataset_city (datasetId=? AND city=? AND soldAt>? AND soldAt<?)` |
+| Q4 | 43.5 / 44.5 | 7.3 / 8.0 | `SCAN Sale` → `SCAN Product` + `SEARCH … COVERING INDEX sales_dataset_product (datasetId=? AND productId=?)` |
+| Q5 | 45.6 / 46.3 | 36.2 / 36.9 | `SCAN Sale` → `SEARCH … COVERING INDEX sales_dataset_product` (reads only the index) |
+| Q6 | 24.2 / 24.5 | 32.7 / 39.4 | `SCAN Sale` → `SEARCH … INDEX sales_dataset_sold_at (datasetId=? AND soldAt>? AND soldAt<?)` |
+| Q2 with a cursor | 16.6 / 17.1 | 0.9 / 1.0 | alternative B, not in the API |
+
+"Covering" means that the index has every column the query needs, so the table itself is not read.
+
+### Variants we tried
+
+Median in milliseconds, same machine, in a separate run (so the numbers differ a little from the table
+above). Besides Q1–Q6, two queries that read the whole dataset: a page of sales sorted by amount, and
+the total by city.
+
+| Variant | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Sort by amount | Total by city |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| No indexes | 36.9 | 182.7 | 32.2 | 43.6 | 45.8 | 24.4 | 36.3 | 37.5 |
+| Only (`datasetId`, `soldAt`) | 7.3 | 53.3 | 12.1 | 90.2 | 102.9 | 28.0 | 106.0 | 105.6 |
+| The three indexes, without `ANALYZE` | 8.0 | 54.6 | 2.5 | 11.0 | 36.0 | 28.0 | 107.2 | 11.0 |
+| **The three indexes with `ANALYZE` (chosen)** | 7.6 | 55.2 | 2.4 | 7.3 | 35.9 | 28.6 | 25.3 | 10.9 |
+
+What we learned:
+
+- **An index can make a query slower.** All seeded sales belong to one dataset, so `datasetId = 1`
+  matches every row. With only (`datasetId`, `soldAt`), SQLite reads all 100,000 sales through the
+  index and jumps to the table for each one, which is two to three times slower than reading the table
+  once (Q4, Q5, sorting by amount, total by city).
+- **Extra columns at the end of an index avoid reading the table.** `sales_dataset_product` and
+  `sales_dataset_city` end with `soldAt` and `amount`, so Q5, the total by city and the counts for Q3
+  and Q4 read only the index.
+- **The planner needs statistics.** Without `ANALYZE`, sorting by amount still went through an index
+  (107 ms). With the statistics, SQLite knows how many rows each value has and chooses a better plan
+  (25 ms). The seed and every import run `ANALYZE` at the end (`updateStatistics` in
+  `server/database.js`); it takes about 40 ms for 100,000 sales.
+
+Costs: the database file grows from 4.2 MB to 13.9 MB, the seed from 3.7 s to 4.2 s, and Q6 is
+slower (24 → 33 ms): it reads about a quarter of the sales through the date index instead of reading the
+whole table. All the times stay far below the p95 objectives in `docs/capacity.md` (500 ms for a page, 1 s for
+an aggregation).
 
 ## 5. Correctness tests
+
+Implemented in `server/tests/sales.test.js` and `server/tests/dbp.test.js`:
 
 - **INV-2:** for several filter/sort combinations, walk all pages and check that the collected IDs
   equal the IDs from one unpaginated query: no duplicates, no missing rows, same order.
@@ -95,5 +160,6 @@ Results table (filled in M2):
 
 ## 6. Decision
 
-Taken in M2 after the experiments and recorded in `docs/adr/` (problem, alternatives, decision,
-experiment, limitations).
+The three indexes on `sales`, with `ANALYZE` after the seed and after every import; offset pagination,
+the exact count, the join for categories and SQL `GROUP BY` stay as they are. Details:
+`docs/adr/001-sales-indexes.md`.

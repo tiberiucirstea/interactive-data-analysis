@@ -35,6 +35,13 @@ npm run test:client # client tests
 npm run coverage   # server tests with the coverage report (statements and branches)
 ```
 
+## Measurements
+
+```sh
+npm run measure:dbp                       # query times and plans on data/app.sqlite (run npm run seed first)
+npm run measure:dbp -- --without-indexes  # the same on a temporary copy without the indexes on sales
+```
+
 ## Documentation
 
 - [Requirements](docs/requirements.md)

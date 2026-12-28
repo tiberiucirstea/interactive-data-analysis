@@ -119,10 +119,12 @@ SQLite constraints (`NOT NULL`, `UNIQUE`, foreign keys, `CHECK`) protect the dat
 
 ### Indexes
 
-- **Baseline:** primary keys and the unique constraints above only.
-- **DBP experiment:** indexes on `sales` are added **after** measuring the baseline, e.g.
-  (`datasetId`, `soldAt`, `id`) for date filtering and sorting. Candidates, query plans and
-  before/after timings are recorded in `docs/packages/dbp.md` and the DBP ADR.
+- Primary keys and the unique constraints above.
+- Three indexes on `sales`, chosen from measurements (`docs/packages/dbp.md`,
+  `docs/adr/001-sales-indexes.md`): (`datasetId`, `soldAt`), (`datasetId`, `city`, `soldAt`, `amount`)
+  and (`datasetId`, `productId`, `soldAt`, `amount`).
+- The seed and every import run `ANALYZE` at the end, so the SQLite query planner knows how many rows
+  each value has.
 
 ### Seed data
 
@@ -328,6 +330,8 @@ see (an analyst asking for a dataset that is not `ready`), both return `404 not_
   one sale per line; values are separated by commas and are not quoted.
 - Every line is checked before anything is saved (INV-6). Then all sales and the change to `ready`
   are saved in one transaction. After any problem no sale is saved and the dataset becomes `failed`.
+- After a successful import the server runs `ANALYZE` (see *Indexes*), so the query planner also
+  counts the new sales.
 - The answer is the dataset in its new state, plus how the import ended:
   `"meta": { "importedSales": 1000 }` or `"meta": { "importError": "Line 3: amount must be a number greater than 0, with at most 2 decimals" }`.
   Errors that are not about the file (disk, database) are reported only as "The sales could not be saved".
