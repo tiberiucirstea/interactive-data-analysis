@@ -42,7 +42,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 3. Client tests
 
-### Existing (26 tests)
+### Existing (35 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -52,14 +52,12 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Requests to the server and their errors | `client/src/api/request.test.js` | 4 |
 | Login, logout, protected pages, admin link | `client/tests/login.test.jsx` | 6 |
 | Dataset catalogue: loading, list, empty list, error and retry, expired session | `client/tests/datasets.test.jsx` | 4 |
+| Explore page: sales table, filters, sorting, pages, empty result, errors | `client/tests/explore.test.jsx` | 9 |
 
 ### Planned
 
 | Area | What is checked | Requirement |
 |---|---|---|
-| Sales table | One row for each sale received; a message when there are no sales | AC-1.7 |
-| Filters | Choosing a value shows only matching sales; "All" shows them all again | AC-1.2 |
-| Loading and errors | Loading message, error message, **Try again** button | AC-1.6, AC-1.7 |
 | Saving an analysis | An empty name is rejected; reopening restores the settings | AC-2.4, AC-2.5 |
 | Currency | If the rate is unavailable, amounts stay in RON and a message is shown | AC-3.3 |
 

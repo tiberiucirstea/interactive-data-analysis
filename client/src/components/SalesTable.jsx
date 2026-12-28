@@ -1,3 +1,5 @@
+const amountFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 // Shows a list of sales, one table row per sale.
 export default function SalesTable({ sales }) {
   return (
@@ -20,7 +22,7 @@ export default function SalesTable({ sales }) {
             <td>{sale.category}</td>
             <td>{sale.city}</td>
             <td>{sale.quantity}</td>
-            <td>{sale.amount}</td>
+            <td>{amountFormat.format(sale.amount)}</td>
           </tr>
         ))}
       </tbody>
