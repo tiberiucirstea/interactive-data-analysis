@@ -1,7 +1,7 @@
 # WRK — Browser Worker Computation
 
-> Status: **M3** — both versions are built. The measurements of the worker and the final decision
-> (`docs/adr/`) are added next. Owner: Raluca.
+> Status: **M3** — both versions are built and measured. The decision is in
+> `docs/adr/002-web-worker.md`. Owner: Raluca.
 
 ## 1. Problem
 
@@ -32,7 +32,7 @@ A–B = 1 + 1 = **2**, A–C = 9 + 18 = **27**, B–C = 8 + 17 = **25**. Weeks A
 
 ### Is it expensive enough?
 
-With 730 days, 200 products and 8 cities there are about 257,000 pairs of weeks and almost
+With 731 days, 200 products and 8 cities there are about 258,000 pairs of weeks and almost
 3 billion subtractions. A quick trial with random data in Node.js:
 
 | Variant | Time |
@@ -56,7 +56,7 @@ comparison.
 - **Main thread, one call:** simplest; blocks the page. Used as the baseline.
 - **Main thread, in small parts:** the page can react between parts; the code is harder to follow
   and the work still competes with the interface.
-- **Web Worker** (chosen direction): runs on another thread, so the page stays usable; needs messages
+- **Web Worker** (chosen): runs on another thread, so the page stays usable; needs messages
   and data transfer.
 - **Server:** no work in the browser, but it does not meet the purpose of this package and would load
   the API for all users.
@@ -68,7 +68,8 @@ comparison.
 - **The worker requests the data itself:** nothing to send from the page, but the worker would also
   need the login token, which we keep only in the page's memory.
 
-We start with a copy, measure it, and use a transfer only if the copy takes a significant time.
+We use a copy. Starting the worker, copying the sales and all the messages take only about 0.02 s of a
+2-second run (section 4), so a transfer would add code without a visible gain.
 
 ### C. Messages, progress and cancellation
 - The page sends the sales; the worker answers with `progress` messages, then one `result`. If its code
@@ -79,11 +80,11 @@ We start with a copy, measure it, and use a transfer only if the copy takes a si
   The alternative, a `cancel` message, is read only when the worker pauses its loop.
 
 ### D. How the same result is guaranteed (INV-1)
-- **One pure function** in `client/src/compute/`, imported by both the page and the worker (chosen direction).
+- **One pure function** in `client/src/compute/`, imported by both the page and the worker (chosen).
 - Two separate implementations: rejected, because they could give different results.
 
 ### E. One worker or several
-- **One worker** (chosen direction): enough to keep the page usable.
+- **One worker** (chosen): enough to keep the page usable.
 - Several workers: shorter total time, but more memory and results that must be combined.
 
 ### F. A faster algorithm
@@ -98,7 +99,8 @@ We start with a copy, measure it, and use a transfer only if the copy takes a si
 - **Total time:** from the click to the result, including data transfer and messages.
 - **Responsiveness:** the longest pause between two animation frames while the computation runs.
 - **Runs:** 10 per version, after one warm-up run; report median and maximum.
-- **Memory:** observed in the browser's developer tools, before and during the run.
+- **Memory:** of the browser process of the page, observed in Activity Monitor once per second: at rest
+  after the sales were loaded, and the highest value during 5 runs of each version.
 - **Environment:** CPU, RAM, OS and browser version are recorded. Results are compared only on the
   same machine.
 
@@ -106,19 +108,27 @@ We start with a copy, measure it, and use a transfer only if the copy takes a si
 
 Median / maximum of 10 runs, after one warm-up run:
 
-| Version | Computation time | Total time | Longest pause | Memory |
+| Version | Computation time | Total time | Longest pause | Highest memory |
 |---|---|---|---|---|
-| Main thread (M2) | 2.12 / 2.13 s | 2.15 / 2.16 s | 2.12 / 2.13 s | measured in M3 |
-| Web Worker (M3) | | | | |
+| Main thread | 2.11 / 2.13 s | 2.14 / 2.15 s | 2.12 / 2.13 s | 130 MB |
+| Web Worker | 2.10 / 2.18 s | 2.12 / 2.20 s | **0.02 / 0.02 s** | 133 MB |
 
 - **Data:** the seeded dataset "Online shop sales 2024-2025", 100,000 sales. Loading the sales from
   the server is not included in the times.
-- **Environment:** MacBook Pro 16-inch, Apple M5 Pro, 24 GB RAM, macOS, Safari, development server.
-  Both versions are measured again together in M3, and the exact macOS and Safari versions are recorded then.
+- **Environment:** 29 December 2026, MacBook Pro 16-inch, Apple M5 Pro, 24 GB RAM, macOS 27.2.1,
+  Safari 27.2, production build (`npm run build`, `npm start`). The page was reloaded between the two versions.
+- **Memory at rest:** 98 MB.
 
-On the main thread, the longest pause is as long as the computation itself: the page does not react
-for more than 2 seconds. This is the problem that the worker must solve. We expect a much shorter
-pause with the worker, but not a shorter computation time.
+What the results show:
+
+- **Responsiveness:** on the main thread the page does not react for more than 2 seconds. With the worker
+  the longest pause is 0.02 s, about 100 times shorter, so the user can continue to work.
+- **Computation time:** practically the same. The worker moves the work to another thread; it does not
+  make it faster.
+- **Overhead:** the total time is about 0.02 s longer than the computation, in both versions.
+- **Memory:** both versions need about 30 MB more than at rest, and the worker only 3 MB more than the
+  main thread. The values are read once per second, so a short peak can be missed.
+- **Result:** the same 10 pairs of weeks, with the same differences.
 
 ## 5. Correctness tests
 
@@ -136,5 +146,5 @@ simulated browser page has no workers. The real worker is checked in a browser.
 
 ## 6. Decision
 
-Taken in M3 after the measurements and recorded in `docs/adr/` (problem, alternatives, decision,
-experiment, limitations).
+The computation runs in one Web Worker, which receives a copy of the sales. The main-thread version stays
+in the application only as the reference. Reasons and limitations: `docs/adr/002-web-worker.md`.
