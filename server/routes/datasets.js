@@ -1,13 +1,18 @@
 import { Router } from "express";
 import { requireRole } from "../auth.js";
+import { toCsv } from "../csv.js";
 import { HttpError } from "../errors.js";
 import { DATASET_STATUSES } from "../models/index.js";
 import { findVisibleDataset, listDatasets, presentDataset } from "../services/datasets.js";
-import { getFacets, getSeries, listSales, SORT_COLUMNS } from "../services/sales.js";
+import {
+  aggregateSales, getFacets, getSeries, GROUPINGS, INDICATORS, listSales, SORT_COLUMNS,
+} from "../services/sales.js";
 
 const MAX_ID = 2_147_483_647;
 const DATASET_PARAMETERS = ["status", "limit", "offset"];
-const SALES_PARAMETERS = ["from", "to", "categoryId", "productId", "city", "sort", "order", "limit", "offset"];
+const FILTER_PARAMETERS = ["from", "to", "categoryId", "productId", "city"];
+const SALES_PARAMETERS = [...FILTER_PARAMETERS, "sort", "order", "limit", "offset"];
+const AGGREGATE_PARAMETERS = [...FILTER_PARAMETERS, "indicator", "groupBy", "format"];
 
 const invalid = (message) => new HttpError(400, "validation_failed", message);
 
@@ -60,8 +65,8 @@ export function parseDatasetQuery(query) {
   };
 }
 
-export function parseSalesQuery(query) {
-  const values = readParameters(query, SALES_PARAMETERS);
+// The filters shared by the sales list and the aggregates.
+function parseFilters(values) {
   const filters = {
     from: date("from", values.from),
     to: date("to", values.to),
@@ -72,12 +77,27 @@ export function parseSalesQuery(query) {
   if (filters.from !== undefined && filters.to !== undefined && filters.from > filters.to) {
     throw invalid("from must not be after to");
   }
+  return filters;
+}
+
+export function parseSalesQuery(query) {
+  const values = readParameters(query, SALES_PARAMETERS);
   return {
-    filters,
+    filters: parseFilters(values),
     sort: oneOf("sort", values.sort, SORT_COLUMNS, "soldAt"),
     order: oneOf("order", values.order, ["asc", "desc"], "desc"),
     limit: integer("limit", values.limit, 1, 100, 25),
     offset: integer("offset", values.offset, 0, 1_000_000_000, 0),
+  };
+}
+
+export function parseAggregateQuery(query) {
+  const values = readParameters(query, AGGREGATE_PARAMETERS);
+  return {
+    filters: parseFilters(values),
+    indicator: oneOf("indicator", values.indicator, INDICATORS, "sum"),
+    groupBy: oneOf("groupBy", values.groupBy, GROUPINGS, "month"),
+    format: oneOf("format", values.format, ["json", "csv"], "json"),
   };
 }
 
@@ -109,6 +129,19 @@ export function createDatasetsRouter({ models, authenticate }) {
     const dataset = await visibleDataset(req);
     const { total, sales } = await listSales(models, dataset.id, query);
     res.json({ data: sales, meta: { total, offset: query.offset, limit: query.limit } });
+  });
+
+  router.get("/datasets/:id/aggregates", async (req, res) => {
+    const query = parseAggregateQuery(req.query);
+    const dataset = await visibleDataset(req);
+    const groups = await aggregateSales(models, dataset.id, query);
+    const { indicator, groupBy } = query;
+    if (query.format === "json") {
+      return res.json({ data: groups, meta: { indicator, groupBy } });
+    }
+    res.attachment(`dataset-${dataset.id}-${indicator}-by-${groupBy}.csv`);
+    // The byte order mark lets spreadsheet programs read the Romanian letters correctly.
+    return res.send(`\uFEFF${toCsv([[groupBy, indicator], ...groups.map((group) => [group.label, group.value])])}`);
   });
 
   router.get("/datasets/:id/facets", async (req, res) => {
