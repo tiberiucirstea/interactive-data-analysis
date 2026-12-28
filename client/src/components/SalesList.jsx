@@ -1,0 +1,58 @@
+import { useServerData } from "../api/useServerData.js";
+import LoadError from "./LoadError.jsx";
+import SalesTable from "./SalesTable.jsx";
+
+const PAGE_SIZE = 25;
+const SENT_TO_SERVER = ["from", "to", "categoryId", "productId", "city", "sort", "order"];
+
+// One page of sales. The server filters, sorts and divides them into pages.
+export default function SalesList({ datasetId, params, onChange }) {
+  const pageParam = params.get("page") ?? "";
+  const page = /^[1-9]\d{0,6}$/.test(pageParam) ? Number(pageParam) : 1;
+
+  const query = new URLSearchParams();
+  for (const name of SENT_TO_SERVER) if (params.has(name)) query.set(name, params.get(name));
+  query.set("limit", PAGE_SIZE);
+  query.set("offset", (page - 1) * PAGE_SIZE);
+  const { loading, answer, error, retry } = useServerData(`/api/datasets/${datasetId}/sales?${query}`);
+
+  const total = answer?.meta.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  return (
+    <section aria-busy={loading}>
+      <h2>Sales</h2>
+      <p>
+        <label htmlFor="sort">Sort by</label>{" "}
+        <select id="sort" value={params.get("sort") ?? "soldAt"}
+          onChange={(event) => onChange({ sort: event.target.value })}>
+          <option value="soldAt">Date</option>
+          <option value="amount">Amount</option>
+          <option value="quantity">Quantity</option>
+        </select>{" "}
+        <label htmlFor="order">Order</label>{" "}
+        <select id="order" value={params.get("order") ?? "desc"}
+          onChange={(event) => onChange({ order: event.target.value })}>
+          <option value="desc">Descending</option>
+          <option value="asc">Ascending</option>
+        </select>
+      </p>
+
+      <p role="status">
+        {loading && "Loading..."}
+        {!loading && answer && (total === 0 ? "No sales match these filters." : `${total.toLocaleString("en-US")} sales`)}
+      </p>
+      {error && <LoadError error={error} onRetry={retry} />}
+      {total > 0 && (
+        <>
+          <SalesTable sales={answer.data} />
+          <p>
+            <button type="button" disabled={page === 1} onClick={() => onChange({ page: page - 1 })}>Previous</button>
+            {` Page ${page.toLocaleString("en-US")} of ${pageCount.toLocaleString("en-US")} `}
+            <button type="button" disabled={page >= pageCount} onClick={() => onChange({ page: page + 1 })}>Next</button>
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
