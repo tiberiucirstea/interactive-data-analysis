@@ -19,7 +19,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 2. Server tests
 
-### Existing (53 tests)
+### Existing (60 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -31,14 +31,13 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Sales list (filters, sorting, pagination, invalid input), facets, `/series`, which datasets each role can query | `server/tests/sales.test.js` | 9 |
 | Aggregates (total, average, count by month, category, city, product), filters, CSV export, invalid input | `server/tests/aggregates.test.js` | 7 |
 | Creating datasets, allowed and refused transitions, import (valid file, invalid line, missing file, retry), admin only | `server/tests/lifecycle.test.js` | 7 |
+| Saved analyses: saving, list, reopening, renaming, changing the settings, deleting; another user's analysis → `404` (INV-4, AC-2.6); names unique for each user (AC-2.4); only datasets the user can open; invalid input | `server/tests/analyses.test.js` | 7 |
 
 ### Planned
 
 | Area | What is checked | Requirement |
 |---|---|---|
 | Sensitive data | No response contains `passwordHash`, `passwordSalt` or a token hash (already checked for login and `/api/me`) | Security |
-| Saved analyses | Another user's analysis → `404` for reading, changing and deleting | INV-4, AC-2.6 |
-| Saving an analysis | An empty name → `400`; a name the same user already has → `409`; two users can use the same name | AC-2.4 |
 | Exchange rate | Correct rate; timeout or provider error → `503` | AC-3.2, AC-3.3 |
 
 ## 3. Client tests

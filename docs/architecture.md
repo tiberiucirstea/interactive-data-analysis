@@ -169,10 +169,10 @@ random sequence, so the file does not change the other sales.
 | GET | `/api/datasets/:id/sales` | analyst, admin | Filtered, sorted, paginated sales (see below). |
 | GET | `/api/datasets/:id/aggregates` | analyst, admin | Indicator grouped by a dimension; `?format=csv` downloads the same groups as a CSV file. |
 | GET | `/api/datasets/:id/series` | analyst, admin | Compact column arrays (`soldAt`, `productId`, `city`, `amount`) of all sales in the dataset, for the client computation (WRK). |
-| GET | `/api/analyses` | analyst, admin | The caller's own saved analyses. |
-| POST | `/api/analyses` | analyst, admin | Save `{ name, datasetId, config }`. |
+| GET | `/api/analyses` | analyst, admin | The caller's own saved analyses, sorted by name, with `limit` (1–100, default 25) and `offset`. |
+| POST | `/api/analyses` | analyst, admin | Save `{ name, datasetId, config }` → `201` with a `Location` header. |
 | GET | `/api/analyses/:id` | owner | One saved analysis (`404` if not the owner). |
-| PATCH | `/api/analyses/:id` | owner | Rename or change `config`. |
+| PATCH | `/api/analyses/:id` | owner | Change `name`, `config` or both. |
 | DELETE | `/api/analyses/:id` | owner | Delete → `204`. |
 | GET | `/api/exchange-rates/latest` | analyst, admin | `?base=RON&quote=EUR` → `{ data: { base, quote, rate, date } }` or `503`. |
 
@@ -250,6 +250,35 @@ similar sales by comparing how much of each product was sold in each city (detai
 - The server selects only these four columns as raw rows. This endpoint returns the whole dataset
   by design (the client computation needs every sale); its size and timing are measured and the
   limit is documented (possible improvement: streaming or a pre-aggregated day × product table).
+
+**Saved analysis** (`GET /api/analyses/:id` and the items of `GET /api/analyses`):
+
+```json
+{
+  "id": "4", "name": "Iași, first half", "datasetId": "1",
+  "config": {
+    "filters": { "from": "2025-01-01", "to": "2025-06-30", "city": "Iași" },
+    "indicator": "sum", "groupBy": "month", "chartType": "bar", "currency": "RON"
+  },
+  "createdAt": "2026-12-28T10:00:00.000Z", "updatedAt": "2026-12-28T10:00:00.000Z"
+}
+```
+
+- `config` holds the settings of the chart; all five fields are required.
+  `filters` may be empty (`{}`) and takes the same names and values as the query parameters of
+  `/aggregates`, written as texts (`"categoryId": "2"`), so the page can put them straight into a request.
+  `indicator` and `groupBy` take the same values as there, `chartType` is `bar` or `line`, and
+  `currency` is `RON` or `EUR`.
+- `name` is trimmed, 1–100 characters, and unique for each user: a name the same user already has
+  gives `409 duplicate_name`, while two users can use the same name (AC-2.4).
+- `datasetId` must be a dataset the caller can open (for an analyst, a `ready` one); otherwise
+  `400 validation_failed`. The dataset of an analysis cannot be changed. If the dataset is archived
+  later, the analysis stays in the list, but its dataset answers `404` until it is restored.
+- `PATCH` replaces the whole `config` when it is sent.
+- Unknown fields, here and inside `config` and `filters`, give `400 validation_failed` with a message
+  that names the field, e.g. `config.currency must be one of: RON, EUR`.
+- An analysis of another user, even for an admin, gives the same `404 not_found` as one that does not
+  exist, so the server does not reveal that it exists (INV-4, AC-2.6).
 
 ### Query parameters
 
