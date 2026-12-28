@@ -19,7 +19,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 2. Server tests
 
-### Existing (70 tests)
+### Existing (72 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -35,6 +35,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Exchange rate with the local simulator: correct rate, asked once a day; provider error, malformed answer, timeout and no connection → `503` (AC-3.2, AC-3.3); invalid parameters; checking the provider's answer | `server/tests/exchangeRates.test.js` | 6 |
 | DBP: the seed creates the indexes and their statistics; pages (INV-2), totals and aggregates identical with and without the indexes; the measurement script | `server/tests/dbp.test.js` | 3 |
 | Sensitive data: no response of any endpoint, for any role, with or without a token, contains a password hash, a salt, a token hash or their field names | `server/tests/sensitiveData.test.js` | 1 |
+| Production mode: the built page and its own addresses, its files, a missing file, unknown API addresses; without a build only the API | `server/tests/production.test.js` | 2 |
 
 ## 3. Client tests
 

@@ -135,7 +135,7 @@ Planned additions: `client/src/workers/`, `tests/e2e/`, `load/`, `docs/ai-usage.
 | M1 | Schema, API endpoint list, DBP alternatives | Screen sketches, WRK alternatives |
 | M1 (together) | Requirements, invariants, test plan, runnable skeleton | same |
 | M2 | Models, 100k seed, auth and roles, filter/sort/pagination/aggregation endpoints, dataset lifecycle and import, saved-analyses API, exchange-rate integration, tests, coverage, first DBP experiment, DBP ADR | Login and catalogue pages on the API, loading/error states, main-thread (reference) computation |
-| M3 | Load test, `docs/capacity.md` | Charts, export, amounts in RON or EUR, Web Worker version with before/after measurements, E2E test, WRK ADR |
+| M3 | Express serves the built page (production mode), load test, `docs/capacity.md` | `npm run build`, charts, export, amounts in RON or EUR, Web Worker version with before/after measurements, E2E test, WRK ADR |
 | M3 (together) | README, `docs/ai-usage.md`, demo | same |
 
 Each person writes the tests for their own code and must be able to explain the whole project.

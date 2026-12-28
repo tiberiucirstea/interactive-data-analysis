@@ -27,6 +27,18 @@ npm start      # API server on http://127.0.0.1:3000 (check: /health)
 npm run dev    # web page on http://localhost:5173
 ```
 
+## Production
+
+The server also serves the built page, so one process runs the whole application:
+
+```sh
+npm run build   # builds the page into client/dist/
+npm start       # page and API on http://127.0.0.1:3000
+```
+
+Run `npm run build` again after changing the client, then restart the server. Without `client/dist/`,
+`npm start` serves only the API.
+
 ## Tests
 
 ```sh

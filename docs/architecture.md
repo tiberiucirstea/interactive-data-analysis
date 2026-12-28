@@ -349,7 +349,10 @@ see (an analyst asking for a dataset that is not `ready`), both return `404 not_
   analysts' dataset queries always include `status = 'ready'` (INV-3).
 - The SPA keeps the token **in memory** only (not in `localStorage`).
 - **CORS:** not enabled — in development the Vite proxy makes requests same-origin, in production
-  Express serves the SPA. **Errors:** central handler, no stack traces or secrets in responses or logs.
+  Express serves the SPA from `client/dist/` on the same address. Every `GET` address without a file
+  extension that is not under `/api` gets `index.html`, so the page's own addresses (`/datasets/1`)
+  work after a reload; unknown `/api` addresses and missing files stay `404`.
+- **Errors:** central handler, no stack traces or secrets in responses or logs.
 
 ## 5. External integration — exchange rates
 

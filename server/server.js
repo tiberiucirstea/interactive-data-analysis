@@ -17,6 +17,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const server = createServer(app);
   try {
     console.log(`API listening on ${await listen(server, Number(process.env.PORT ?? 3000))}`);
+    console.log(app.locals.servesPage
+      ? "The page is served from client/dist/ on the same address"
+      : "No built page in client/dist/: only the API is served (run npm run build for the page)");
   } catch (error) {
     await app.locals.closeDatabase();
     throw error;

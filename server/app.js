@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { createAuthenticate, createAuthRouter, TOKEN_TTL_MS } from "./auth.js";
@@ -9,10 +11,11 @@ import { createDatasetsRouter } from "./routes/datasets.js";
 import { createExchangeRatesRouter } from "./routes/exchangeRates.js";
 
 const IMPORTS_DIR = fileURLToPath(new URL("../data/imports/", import.meta.url));
+const CLIENT_DIR = fileURLToPath(new URL("../client/dist/", import.meta.url));
 
 export async function createApp({
   storage = ":memory:", now = Date.now, tokenTtlMs = TOKEN_TTL_MS, importsDir = IMPORTS_DIR,
-  exchangeRatesUrl = PROVIDER_URL, rateTimeoutMs = TIMEOUT_MS,
+  exchangeRatesUrl = PROVIDER_URL, rateTimeoutMs = TIMEOUT_MS, clientDir = CLIENT_DIR,
 } = {}) {
   const database = await createDatabase({ storage });
   const app = express();
@@ -40,6 +43,15 @@ export async function createApp({
   app.use("/api", createExchangeRatesRouter({ authenticate, latestRate }));
 
   app.use("/api", (_req, res) => sendError(res, 404, "not_found", "Resource not found"));
+
+  // The built page (npm run build). Its own addresses, such as /datasets/1, exist only in the browser,
+  // so every address without a file extension gets index.html and a reload still works. A missing file,
+  // such as /assets/old.js, gets 404. Without a build (development, tests) only the API is served.
+  app.locals.servesPage = existsSync(join(clientDir, "index.html"));
+  if (app.locals.servesPage) {
+    app.use(express.static(clientDir));
+    app.get(/^[^.]*$/, (_req, res) => res.sendFile(join(clientDir, "index.html")));
+  }
 
   app.use((err, _req, res, next) => {
     if (res.headersSent) return next(err);
