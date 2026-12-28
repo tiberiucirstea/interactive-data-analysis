@@ -137,6 +137,13 @@ Analysts see only `ready` datasets (AC-1.1).
 Each dataset shows only the action allowed in its current state (`docs/requirements.md`, section 5).
 While a dataset is `importing`, no action is available.
 
+- After each action a message says how it ended: the dataset was created, its new status, or how many
+  sales the import saved. A failed import shows the reason from the server, for example the line of
+  the file that is wrong.
+- While the server works on an action, all buttons are disabled, so an import cannot be started twice.
+- The list is loaded again after each change. It is also loaded again when the server refuses an
+  action because the dataset changed in the meantime (for example, another admin archived it).
+
 ## 7. Common states
 
 Every screen that loads data has the following states:
