@@ -13,7 +13,7 @@ export async function listen(server, port = 0) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const storage = process.env.SQLITE_STORAGE
     ?? fileURLToPath(new URL("../data/app.sqlite", import.meta.url));
-  const app = await createApp({ storage });
+  const app = await createApp({ storage, exchangeRatesUrl: process.env.EXCHANGE_RATES_URL });
   const server = createServer(app);
   try {
     console.log(`API listening on ${await listen(server, Number(process.env.PORT ?? 3000))}`);
