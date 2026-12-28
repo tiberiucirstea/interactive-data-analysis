@@ -379,4 +379,7 @@ see (an analyst asking for a dataset that is not `ready`), both return `404 not_
   (`docs/adr/001-sales-indexes.md`).
 - **Category filter:** joins `sales → products`; a copy of `categoryId` in `sales` is not needed
   (`docs/adr/001-sales-indexes.md`).
-- Open: chart library.
+- **Charts:** drawn by the client as plain SVG in React components, without a chart library. We
+  need only bar and line charts of an aggregation result, which has one value per month, category,
+  city or product, so a library would add a dependency without adding anything we use. The table
+  under the chart (AC-2.3) shows the same values as text.
