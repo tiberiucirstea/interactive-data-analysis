@@ -104,11 +104,12 @@ interactive-data-analysis/
 ├── .c8rc.json          # coverage settings
 ├── client/             # React + Vite SPA: src/ (api, auth, components, compute, pages), tests/
 ├── server/             # Express + Sequelize + SQLite API: routes, services, models, external, security, tests
-├── scripts/            # seed.js, measure-dbp.js
+├── scripts/            # seed.js, measure-dbp.js, load-test.js
+├── load/               # k6 workload of the load test (workload.js)
 └── docs/               # required documentation, with adr/ and packages/
 ```
 
-Planned additions: `client/src/workers/`, `tests/e2e/`, `load/`, `docs/ai-usage.md`.
+Planned additions: `client/src/workers/`, `tests/e2e/`, `docs/ai-usage.md`.
 
 ## 9. Required deliverables
 

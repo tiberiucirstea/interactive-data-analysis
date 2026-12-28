@@ -54,6 +54,19 @@ npm run measure:dbp                       # query times and plans on data/app.sq
 npm run measure:dbp -- --without-indexes  # the same on a temporary copy without the indexes on sales
 ```
 
+## Load test
+
+The load test uses [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/), a separate program
+(not an npm package). On macOS: `brew install k6`.
+
+```sh
+npm run load                               # 5, 20 and 50 users (L1–L3), 2 minutes each, about 7 minutes
+npm run load -- --level L2 --duration 30s  # one level, shorter
+```
+
+Run `npm run seed` first. The script starts the API itself on a free port, so `npm start` is not needed,
+and prints a table of results. The workload and the results are described in [docs/capacity.md](docs/capacity.md).
+
 ## Documentation
 
 - [Requirements](docs/requirements.md)
