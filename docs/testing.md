@@ -19,7 +19,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 2. Server tests
 
-### Existing (33 tests)
+### Existing (38 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -27,6 +27,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Models and constraints (INV-6) | `server/tests/models.test.js` | 9 |
 | Seed data | `server/tests/seed.test.js` | 4 |
 | Login, logout, `/api/me`, expired and revoked tokens, roles | `server/tests/auth.test.js` | 8 |
+| Dataset catalogue and single dataset: what each role sees, status filter, invalid input | `server/tests/datasets.test.js` | 5 |
 | Sales list (filters, sorting, pagination, invalid input), facets, `/series`, which datasets each role can query | `server/tests/sales.test.js` | 9 |
 
 ### Planned
@@ -35,7 +36,6 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 |---|---|---|
 | Sensitive data | No response contains `passwordHash`, `passwordSalt` or a token hash (already checked for login and `/api/me`) | Security |
 | Roles | An analyst who tries an admin operation → `403` | AC-4.4 |
-| Dataset visibility | Analysts see only `ready` datasets in the catalogue (querying sales is already checked) | INV-3, AC-1.1, AC-4.5 |
 | Dataset states | Allowed transitions work; others → `409` and the state does not change | INV-5, AC-4.2, AC-4.3 |
 | Saved analyses | Another user's analysis → `404` for reading, changing and deleting | INV-4, AC-2.6 |
 | Saving an analysis | An empty name → `400`; a name the same user already has → `409`; two users can use the same name | AC-2.4 |

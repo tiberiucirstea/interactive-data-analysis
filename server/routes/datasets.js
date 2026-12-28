@@ -1,10 +1,12 @@
 import { Router } from "express";
 import { requireRole } from "../auth.js";
 import { HttpError } from "../errors.js";
-import { findVisibleDataset } from "../services/datasets.js";
+import { DATASET_STATUSES } from "../models/index.js";
+import { findVisibleDataset, listDatasets, presentDataset } from "../services/datasets.js";
 import { getFacets, getSeries, listSales, SORT_COLUMNS } from "../services/sales.js";
 
 const MAX_ID = 2_147_483_647;
+const DATASET_PARAMETERS = ["status", "limit", "offset"];
 const SALES_PARAMETERS = ["from", "to", "categoryId", "productId", "city", "sort", "order", "limit", "offset"];
 
 const invalid = (message) => new HttpError(400, "validation_failed", message);
@@ -49,6 +51,15 @@ function city(value) {
   return value;
 }
 
+export function parseDatasetQuery(query) {
+  const values = readParameters(query, DATASET_PARAMETERS);
+  return {
+    status: oneOf("status", values.status, DATASET_STATUSES, undefined),
+    limit: integer("limit", values.limit, 1, 100, 25),
+    offset: integer("offset", values.offset, 0, 1_000_000_000, 0),
+  };
+}
+
 export function parseSalesQuery(query) {
   const values = readParameters(query, SALES_PARAMETERS);
   const filters = {
@@ -81,6 +92,17 @@ export function createDatasetsRouter({ models, authenticate }) {
     if (!dataset) throw new HttpError(404, "not_found", "Dataset not found");
     return dataset;
   }
+
+  router.get("/datasets", async (req, res) => {
+    const query = parseDatasetQuery(req.query);
+    const { total, datasets } = await listDatasets(models, req.principal, query);
+    res.json({ data: datasets, meta: { total, offset: query.offset, limit: query.limit } });
+  });
+
+  router.get("/datasets/:id", async (req, res) => {
+    readParameters(req.query, []);
+    res.json({ data: presentDataset(await visibleDataset(req)) });
+  });
 
   router.get("/datasets/:id/sales", async (req, res) => {
     const query = parseSalesQuery(req.query);
