@@ -31,6 +31,7 @@ npm run dev    # web page on http://localhost:5173
 
 ```sh
 npm test           # server tests
+npm run test:client # client tests
 npm run coverage   # server tests with the coverage report (statements and branches)
 ```
 
