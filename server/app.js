@@ -1,7 +1,8 @@
 import express from "express";
 import { createAuthenticate, createAuthRouter, TOKEN_TTL_MS } from "./auth.js";
 import { createDatabase } from "./database.js";
-import { sendError } from "./errors.js";
+import { HttpError, sendError } from "./errors.js";
+import { createDatasetsRouter } from "./routes/datasets.js";
 
 export async function createApp({ storage = ":memory:", now = Date.now, tokenTtlMs = TOKEN_TTL_MS } = {}) {
   const database = await createDatabase({ storage });
@@ -24,11 +25,13 @@ export async function createApp({ storage = ":memory:", now = Date.now, tokenTtl
   const { models } = database;
   const authenticate = createAuthenticate({ models, now });
   app.use("/api", createAuthRouter({ models, authenticate, now, tokenTtlMs }));
+  app.use("/api", createDatasetsRouter({ models, authenticate }));
 
   app.use("/api", (_req, res) => sendError(res, 404, "not_found", "Resource not found"));
 
   app.use((err, _req, res, next) => {
     if (res.headersSent) return next(err);
+    if (err instanceof HttpError) return sendError(res, err.status, err.code, err.message);
     if (err.type === "entity.parse.failed") {
       return sendError(res, 400, "invalid_json", "Request body is not valid JSON");
     }
