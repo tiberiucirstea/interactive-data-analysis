@@ -159,7 +159,7 @@ dataset for the lifecycle demo. `SEED_SALES` changes the number of sales.
 | POST | `/api/tokens` | public | Log in with `{ email, password }` → `201 { data: { token, tokenType, expiresAt } }`. |
 | DELETE | `/api/tokens/current` | any user | Log out (revoke the presented token) → `204`. |
 | GET | `/api/me` | any user | Current user `{ id, email, displayName, role }`. |
-| GET | `/api/datasets` | analyst, admin | Catalogue. Analysts get `ready` only; admins may filter `?status=`. |
+| GET | `/api/datasets` | analyst, admin | Catalogue, sorted by name, with `limit` (1–100, default 25) and `offset`. Analysts get `ready` only; `?status=` filters further (for an analyst, any other status gives an empty list). |
 | GET | `/api/datasets/:id` | analyst, admin | One dataset (analyst: `ready` only, otherwise `404`). |
 | POST | `/api/datasets` | admin | Create a dataset `{ name, description }` → status `draft`. |
 | POST | `/api/datasets/:id/transitions` | admin | `{ action: "start_import" \| "retry" \| "archive" \| "restore" }` → new state, or `409`. |
@@ -175,6 +175,13 @@ dataset for the lifecycle demo. `SEED_SALES` changes the number of sales.
 | GET | `/api/exchange-rates/latest` | analyst, admin | `?base=RON&quote=EUR` → `{ data: { base, quote, rate, date } }` or `503`. |
 
 ### Representations
+
+**Dataset** (`GET /api/datasets/:id` and the items of `GET /api/datasets`):
+
+```json
+{ "id": "1", "name": "Online shop sales 2024-2025", "description": "Synthetic sales of an online shop…",
+  "status": "ready", "createdAt": "2026-12-27T10:00:00.000Z", "updatedAt": "2026-12-27T10:00:00.000Z" }
+```
 
 **Sale** (items of `GET /api/datasets/:id/sales`) — agreed with the frontend:
 
