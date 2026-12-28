@@ -89,6 +89,12 @@ Analysts see only `ready` datasets (AC-1.1).
 
 - The filters control both the sales table and the chart (AC-2.2).
 - Under the chart, the same result is also shown as a small table (AC-2.3).
+- Months are shown in date order; the other groups from the largest value to the smallest.
+- Only months can be drawn as a line, because a line shows a change in time. A month without sales
+  leaves a gap in the line, and the value of a month is shown while the mouse is over its point.
+  The other groups are always drawn as bars.
+- If there are more than 20 products (or categories, or cities), the chart draws only the 20 largest
+  values and a message says so. The table shows all of them.
 - **Save analysis** asks for a name and saves the filters and chart settings (AC-2.4).
 - **Export** downloads the chart result, not the list of sales (AC-3.1).
 - If the exchange rate is unavailable, amounts stay in RON and a message is shown (AC-3.3).
