@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { runInWorker } from "../compute/runInWorker.js";
 import { runOnMainThread } from "../compute/runOnMainThread.js";
+import { formatAmount } from "../format.js";
 import LoadError from "./LoadError.jsx";
 import MovingDot from "./MovingDot.jsx";
 import ScrollArea from "./ScrollArea.jsx";
@@ -13,7 +14,7 @@ const VERSIONS = {
 const seconds = (milliseconds) => `${(milliseconds / 1000).toFixed(2)} s`;
 
 // Runs the heavy computation on all sales of the dataset and shows its result and measurements.
-export default function SimilarWeeks({ datasetId }) {
+export default function SimilarWeeks({ datasetId, money }) {
   const { authRequest } = useAuth();
   const [series, setSeries] = useState(null);
   const [status, setStatus] = useState("");
@@ -81,14 +82,14 @@ export default function SimilarWeeks({ datasetId }) {
           <table>
             <caption>Most similar weeks</caption>
             <thead>
-              <tr><th>First week starts</th><th>Second week starts</th><th>Difference (RON)</th></tr>
+              <tr><th>First week starts</th><th>Second week starts</th><th>{`Difference (${money.currency})`}</th></tr>
             </thead>
             <tbody>
               {pairs.map((pair) => (
                 <tr key={`${pair.firstWeek} ${pair.secondWeek}`}>
                   <td>{pair.firstWeek}</td>
                   <td>{pair.secondWeek}</td>
-                  <td>{pair.difference.toFixed(2)}</td>
+                  <td>{formatAmount(pair.difference * money.rate)}</td>
                 </tr>
               ))}
             </tbody>

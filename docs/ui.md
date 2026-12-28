@@ -96,7 +96,9 @@ Analysts see only `ready` datasets (AC-1.1).
 - If there are more than 20 products (or categories, or cities), the chart draws only the 20 largest
   values and a message says so. The table shows all of them.
 - **Save analysis** asks for a name and saves the filters and chart settings (AC-2.4).
-- **Export** downloads the chart result, not the list of sales (AC-3.1).
+- **Export** downloads the chart result, not the list of sales (AC-3.1): all the values of the table, in the
+  currency that is shown. The JSON file also has the filters and the exchange rate.
+- **Currency** changes all the amounts on the screen. The page shows the rate and its date.
 - If the exchange rate is unavailable, amounts stay in RON and a message is shown (AC-3.3).
 - **Weeks with similar sales** is the heavy computation of the WRK package. The two buttons run the
   same computation, so that the difference in responsiveness is visible. The worker also shows its
@@ -118,9 +120,9 @@ Analysts see only `ready` datasets (AC-1.1).
 **Open** goes to the Explore screen with the saved settings. Users see only their own analyses (AC-2.5).
 
 - The settings go into the address of the Explore screen, with the names it already reads: the saved
-  filters (`from`, `to`, `categoryId`, `productId`, `city`), then `indicator`, `groupBy` and `chartType`,
-  for example `/datasets/1?from=2025-01-01&city=Cluj-Napoca&indicator=count&groupBy=month&chartType=line`.
-  `currency` is not in the address yet; it is added together with amounts in EUR.
+  filters (`from`, `to`, `categoryId`, `productId`, `city`), then `indicator`, `groupBy`, `chartType` and
+  `currency`, for example
+  `/datasets/1?from=2025-01-01&city=Cluj-Napoca&indicator=count&groupBy=month&chartType=line&currency=RON`.
 - **Rename** shows a field with the current name in the same row. The field stays open until the
   server accepts the new name, so a name the user already has is refused with a message.
 - **Delete** asks for a confirmation in the row first, because a deleted analysis cannot be restored.

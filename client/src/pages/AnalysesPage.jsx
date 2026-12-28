@@ -15,6 +15,7 @@ export function exploreAddress({ datasetId, config }) {
   params.set("indicator", config.indicator);
   params.set("groupBy", config.groupBy);
   params.set("chartType", config.chartType);
+  params.set("currency", config.currency);
   return `/datasets/${datasetId}?${params}`;
 }
 

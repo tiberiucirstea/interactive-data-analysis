@@ -1,5 +1,7 @@
 import { useParams, useSearchParams } from "react-router-dom";
+import { useCurrency } from "../api/useCurrency.js";
 import { useServerData } from "../api/useServerData.js";
+import CurrencyChoice from "../components/CurrencyChoice.jsx";
 import LoadError from "../components/LoadError.jsx";
 import SalesChart from "../components/SalesChart.jsx";
 import SalesFilters from "../components/SalesFilters.jsx";
@@ -12,11 +14,12 @@ export default function ExplorePage() {
   return <DatasetExplorer key={datasetId} datasetId={datasetId} />;
 }
 
-// Explores one dataset. The filters, sorting, page number and chart settings are kept in the address, so the
-// browser's Back button works and every part of the page uses the same filters.
+// Explores one dataset. The filters, sorting, page number, currency and chart settings are kept in the
+// address, so the browser's Back button works and every part of the page uses the same filters.
 function DatasetExplorer({ datasetId }) {
   const [params, setParams] = useSearchParams();
   const dataset = useServerData(`/api/datasets/${datasetId}`);
+  const currency = useCurrency(params.get("currency"));
 
   // Changes some settings; an empty value removes the setting.
   function changeSettings(changes) {
@@ -39,10 +42,11 @@ function DatasetExplorer({ datasetId }) {
   return (
     <>
       <h1>{dataset.answer.data.name}</h1>
+      <CurrencyChoice currency={currency} onChange={changeSettings} />
       <SalesFilters datasetId={datasetId} params={params} onChange={changeSales} />
-      <SalesList datasetId={datasetId} params={params} onChange={changeSales} />
-      <SalesChart datasetId={datasetId} params={params} onChange={changeSettings} />
-      <SimilarWeeks datasetId={datasetId} />
+      <SalesList datasetId={datasetId} params={params} money={currency.money} onChange={changeSales} />
+      <SalesChart datasetId={datasetId} params={params} money={currency.money} onChange={changeSettings} />
+      <SimilarWeeks datasetId={datasetId} money={currency.money} />
     </>
   );
 }

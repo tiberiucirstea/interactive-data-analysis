@@ -40,7 +40,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 3. Client tests
 
-### Existing (71 tests)
+### Existing (79 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -55,13 +55,14 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Chart section: indicators and groupings, order of the groups, the same filters as the sales table, page kept, bars, line with gaps, the 20 largest values, empty result, error and retry | `client/tests/chart.test.jsx` | 11 |
 | Dataset management (admin): only the action allowed in each status, creating a dataset, a name already used, an import that succeeds or fails, buttons disabled while the server works, archive and restore, a change another admin made first, empty list, error and retry | `client/tests/admin.test.jsx` | 8 |
 | My analyses: the list, the address that Open builds and the Explore page it opens, rename, a name already used, cancel, delete only after a confirmation, buttons disabled while the server works, an analysis that no longer exists, empty list, error and retry | `client/tests/analyses.test.jsx` | 7 |
+| Currency: all amounts of the page in EUR with the rate and its date; amounts in RON while the rate loads and when it is not available (AC-3.2, AC-3.3) | `client/tests/currency.test.jsx` | 4 |
+| Export of the chart result as CSV and JSON, in the currency that is shown (AC-3.1) | `client/tests/export.test.jsx` | 4 |
 
 ### Planned
 
 | Area | What is checked | Requirement |
 |---|---|---|
 | Saving an analysis | An empty name is rejected; reopening restores the settings | AC-2.4, AC-2.5 |
-| Currency | If the rate is unavailable, amounts stay in RON and a message is shown | AC-3.3 |
 
 Component tests use controlled data instead of the real server, so they are fast and repeatable.
 
