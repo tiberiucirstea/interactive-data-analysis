@@ -15,11 +15,11 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Integration | API together with the database | `node:test`, temporary SQLite database | Tibi |
 | Component | React components, as the user sees them | Vitest, Testing Library | Raluca |
 | End-to-end | One complete workflow in a real browser | Playwright (proposed) | Raluca |
-| Load | Response times under load | See `docs/capacity.md` | Tibi |
+| Load | Response times under load | k6 (`load/workload.js`, `npm run load`), see `docs/capacity.md` | Tibi |
 
 ## 2. Server tests
 
-### Existing (72 tests)
+### Existing (75 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -36,6 +36,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | DBP: the seed creates the indexes and their statistics; pages (INV-2), totals and aggregates identical with and without the indexes; the measurement script | `server/tests/dbp.test.js` | 3 |
 | Sensitive data: no response of any endpoint, for any role, with or without a token, contains a password hash, a salt, a token hash or their field names | `server/tests/sensitiveData.test.js` | 1 |
 | Production mode: the built page and its own addresses, its files, a missing file, unknown API addresses; without a build only the API | `server/tests/production.test.js` | 2 |
+| Load test script, with a stand-in for k6: every level runs with working tokens, the measurements are read and reported, a missed objective, a k6 failure, no k6, no database | `server/tests/loadTest.test.js` | 3 |
 
 ## 3. Client tests
 
@@ -109,6 +110,7 @@ One complete analyst workflow, in a real browser, with the real server and a sma
 | `npm run test:client` | Client tests | Available |
 | `npm run coverage` | Server tests with the coverage report | Available |
 | `npm run test:e2e` | End-to-end test | Planned, M3 |
+| `npm run load` | Load test (needs k6, about 7 minutes; not part of `npm test`) | Available |
 
 All tests must pass before a pull request is merged.
 
@@ -126,6 +128,7 @@ Coverage results for the server code (`server/**` and `scripts/**`, `npm run cov
 | Date | Tests | Statements | Branches |
 |---|---:|---:|---:|
 | 2026-12-28 (M2) | 70 | 94.6% | 89.86% |
+| 2026-12-28 (load test added) | 75 | 93.58% | 87.53% |
 
 Lines that the tests do not run:
 
@@ -134,6 +137,7 @@ Lines that the tests do not run:
 | `server/server.js` | 14–35 | Starts the server on a port and stops it on Ctrl+C. The tests start the app with `createApp` on a random port instead; checked by hand with `npm start`. |
 | `scripts/seed.js` | 194–207 | Command-line part. The tests call `seed()` directly; checked by hand with `npm run seed`. |
 | `scripts/measure-dbp.js` | 197–207 | Command-line part. The tests call `measure()` and `report()` directly; checked by hand with `npm run measure:dbp`. |
+| `scripts/load-test.js` | 41–44, 171–178 | The sample taken every second (the stand-in for k6 finishes sooner) and the command-line part; checked by hand with `npm run load`. |
 | `server/app.js` | 50–53 | Request body larger than 16 kB (`413`) and an unexpected error (`500`). |
 | `server/database.js` | 21–22 | Closing the connection when the database file cannot be opened. |
 | `server/services/imports.js` | 51 | The import file exists but cannot be read (for example, no permission). |
@@ -145,4 +149,4 @@ Insufficiently tested functionality:
 |---|---|---|
 | Unexpected errors | No test causes a `500` or sends a body over 16 kB. The handler answers with a fixed message, without details. | Low |
 | Starting the server and the scripts from the command line | Only checked by hand. | Low |
-| Response times under load | The DBP measurements send one request at a time; the load test comes in M3 (`docs/capacity.md`). | Medium |
+| Response times under load | Measured by `npm run load` at three levels (`docs/capacity.md`), not by `npm test`: it needs k6 and takes about 7 minutes. | Low |
