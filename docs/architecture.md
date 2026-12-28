@@ -165,7 +165,7 @@ dataset for the lifecycle demo. `SEED_SALES` changes the number of sales.
 | POST | `/api/datasets/:id/transitions` | admin | `{ action: "start_import" \| "retry" \| "archive" \| "restore" }` → new state, or `409`. |
 | GET | `/api/datasets/:id/facets` | analyst, admin | Values for the filter controls: the categories, products, cities and date range found in the dataset. |
 | GET | `/api/datasets/:id/sales` | analyst, admin | Filtered, sorted, paginated sales (see below). |
-| GET | `/api/datasets/:id/aggregates` | analyst, admin | Indicator grouped by a dimension; `?format=csv` returns `text/csv` for export. |
+| GET | `/api/datasets/:id/aggregates` | analyst, admin | Indicator grouped by a dimension; `?format=csv` downloads the same groups as a CSV file. |
 | GET | `/api/datasets/:id/series` | analyst, admin | Compact column arrays (`soldAt`, `productId`, `city`, `amount`) of all sales in the dataset, for the client computation (WRK). |
 | GET | `/api/analyses` | analyst, admin | The caller's own saved analyses. |
 | POST | `/api/analyses` | analyst, admin | Save `{ name, datasetId, config }`. |
@@ -209,6 +209,24 @@ of the dataset (a category or product without sales in it is not listed):
 
 Lists are sorted by name; `dateRange` is `null` when the dataset has no sales.
 
+**Aggregates** (`GET /api/datasets/:id/aggregates`) — one entry per group:
+
+```json
+{
+  "data": [{ "key": "2", "label": "Books", "value": 2074281.88 }],
+  "meta": { "indicator": "sum", "groupBy": "category" }
+}
+```
+
+- `key` identifies the group: the month (`YYYY-MM`), the category or product id, or the city.
+  `label` is the text to show: the month, the category or product name, or the city.
+- `value` is in RON rounded to 2 decimals for `sum` and `avg`, and a whole number for `count`.
+- Months are in date order; the other groupings are in alphabetical order.
+- `format=csv` sends the same groups as a file download (`text/csv`, `Content-Disposition: attachment`),
+  with two columns named after the grouping and the indicator, for example `city,sum`. The file starts
+  with a UTF-8 byte order mark, so spreadsheet programs show the Romanian letters correctly, and text
+  that starts with `=`, `+`, `-` or `@` gets a `'` in front, so it is never run as a formula.
+
 **Series** (`GET /api/datasets/:id/series`) — input of the WRK computation, which finds weeks with
 similar sales by comparing how much of each product was sold in each city (details in
 `docs/packages/wrk.md`):
@@ -245,8 +263,13 @@ similar sales by comparing how much of each product was sold in each city (detai
 | `limit` | 1–100 | 25 |
 | `offset` | ≥ 0 | 0 |
 
-**`GET /api/datasets/:id/aggregates`** — same filters, plus `indicator` (`sum` \| `avg` \| `count`),
-`groupBy` (`month` \| `category` \| `city` \| `product`), optional `format=csv`.
+**`GET /api/datasets/:id/aggregates`** — the same five filters, plus:
+
+| Parameter | Values | Default |
+|---|---|---|
+| `indicator` | `sum` \| `avg` \| `count` | `sum` |
+| `groupBy` | `month` \| `category` \| `city` \| `product` | `month` |
+| `format` | `json` \| `csv` | `json` |
 
 Rules: unknown or repeated parameters → `400 validation_failed`, with a message that names the
 parameter; sort columns come from an **allowlist** (never from raw input); `id` is always the last
