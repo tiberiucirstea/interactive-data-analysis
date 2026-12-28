@@ -1,6 +1,7 @@
 # Requirements
 
-> Status: **M1 draft** — to be reviewed by Tibi and Raluca.
+> Status: **M2** — agreed by Tibi and Raluca. The server implements all of it; the pages for UW-2,
+> UW-3 and UW-4 are built in M3.
 > Source: project specification (Draft v2.0) — general specification, architectural packages, topic 8 sheet.
 
 ## 1. Purpose and scope
@@ -38,7 +39,7 @@ offline mode.
 
 All permissions are checked **on the server** for every request; hiding buttons in the UI is not protection.
 
-## 3. Domain entities (draft)
+## 3. Domain entities
 
 | Entity | Main fields | Notes |
 |---|---|---|
@@ -49,7 +50,7 @@ All permissions are checked **on the server** for every request; hiding buttons 
 | `Sale` | id, datasetId → Dataset, productId → Product, city, soldAt, quantity, amount | ≥ 100,000 rows; `quantity ≥ 1`, `amount > 0`. |
 | `SavedAnalysis` | id, ownerId → User, datasetId → Dataset, name, config (filters, grouping, indicator, chart type, currency), createdAt, updatedAt | Belongs to exactly one user. |
 
-The detailed schema and constraints go into `docs/architecture.md`.
+The detailed schema and constraints are in `docs/architecture.md`.
 
 ## 4. User workflows and acceptance criteria
 
