@@ -174,7 +174,7 @@ random sequence, so the file does not change the other sales.
 | GET | `/api/analyses/:id` | owner | One saved analysis (`404` if not the owner). |
 | PATCH | `/api/analyses/:id` | owner | Change `name`, `config` or both. |
 | DELETE | `/api/analyses/:id` | owner | Delete → `204`. |
-| GET | `/api/exchange-rates/latest` | analyst, admin | `?base=RON&quote=EUR` → `{ data: { base, quote, rate, date } }` or `503`. |
+| GET | `/api/exchange-rates/latest` | analyst, admin | `?base=RON&quote=EUR` (the defaults; `EUR` → `RON` also works) → `{ data: { base, quote, rate, date } }` or `503`. |
 
 ### Representations
 
@@ -349,15 +349,26 @@ see (an analyst asking for a dataset that is not `ready`), both return `404 not_
 
 ## 5. External integration — exchange rates
 
-- The API calls an exchange-rate provider (real source to be chosen) through `server/external/`,
-  with a **2-second timeout**, and caches the rate for one day.
-- A **local simulator** with the same contract supports deterministic tests: `ok`, `timeout`, `error`
-  and malformed responses.
-- On failure the endpoint returns `503 rate_unavailable`; the UI keeps showing RON (UW-3, AC-3.3).
+- **Provider:** the official rates of the National Bank of Romania (BNR), served as JSON by
+  [Frankfurter](https://frankfurter.dev/providers/bnr/), with no API key. BNR publishes one rate each
+  working day.
+- **Contract:** `GET https://api.frankfurter.dev/v2/providers/bnr/rate/ron/eur` →
+  `{ "date": "2026-12-24", "base": "RON", "quote": "EUR", "rate": 0.18695 }`.
+  The address can be changed with `EXCHANGE_RATES_URL` (without the `/ron/eur` part).
+- `server/external/exchangeRates.js` asks the provider with a **2-second timeout** and no retry.
+  The answer is used only if it is JSON with the requested `base` and `quote`, a `rate` greater than 0
+  and a `date` in the form `YYYY-MM-DD`.
+- A good rate is kept in memory for **one day**, so the provider is asked about once a day for each
+  pair. A failure is never kept: the next request asks the provider again.
+- On a timeout, an error status, a malformed answer or no connection, the endpoint returns
+  `503 rate_unavailable`; the UI keeps showing RON (UW-3, AC-3.3).
+- A **local simulator** (`server/external/rateSimulator.js`) with the same contract is used by the
+  tests, which never use the network. Its modes are `ok`, `timeout` (never answers), `error`
+  (answers `500`) and `malformed` (answers with a body that is not JSON).
 
 ## 6. Decisions and open questions
 
 - **Pagination:** offset/limit with a stable order; cursor pagination is evaluated as a
   DBP alternative.
 - **Category filter:** joins `sales → products`; denormalizing `categoryId` into `sales` is a DBP alternative.
-- Open: real exchange-rate provider; chart library.
+- Open: chart library.

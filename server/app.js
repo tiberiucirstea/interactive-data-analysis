@@ -3,13 +3,16 @@ import express from "express";
 import { createAuthenticate, createAuthRouter, TOKEN_TTL_MS } from "./auth.js";
 import { createDatabase } from "./database.js";
 import { HttpError, sendError } from "./errors.js";
+import { createExchangeRates, PROVIDER_URL, TIMEOUT_MS } from "./external/exchangeRates.js";
 import { createAnalysesRouter } from "./routes/analyses.js";
 import { createDatasetsRouter } from "./routes/datasets.js";
+import { createExchangeRatesRouter } from "./routes/exchangeRates.js";
 
 const IMPORTS_DIR = fileURLToPath(new URL("../data/imports/", import.meta.url));
 
 export async function createApp({
   storage = ":memory:", now = Date.now, tokenTtlMs = TOKEN_TTL_MS, importsDir = IMPORTS_DIR,
+  exchangeRatesUrl = PROVIDER_URL, rateTimeoutMs = TIMEOUT_MS,
 } = {}) {
   const database = await createDatabase({ storage });
   const app = express();
@@ -33,6 +36,8 @@ export async function createApp({
   app.use("/api", createAuthRouter({ models, authenticate, now, tokenTtlMs }));
   app.use("/api", createDatasetsRouter({ database, authenticate, importsDir }));
   app.use("/api", createAnalysesRouter({ models, authenticate }));
+  const latestRate = createExchangeRates({ url: exchangeRatesUrl, now, timeoutMs: rateTimeoutMs });
+  app.use("/api", createExchangeRatesRouter({ authenticate, latestRate }));
 
   app.use("/api", (_req, res) => sendError(res, 404, "not_found", "Resource not found"));
 

@@ -172,4 +172,3 @@ The topic sheet fixes only the data volume; the other values are **our assumptio
 ## 10. Open questions
 
 - Which chart library do we use (or plain SVG)?
-- Which exchange-rate source do we use for the real service?
