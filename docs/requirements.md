@@ -172,4 +172,4 @@ The topic sheet fixes only the data volume; the other values are **our assumptio
 
 ## 10. Open questions
 
-- Which chart library do we use (or plain SVG)?
+None. Charts are drawn as plain SVG, without a chart library (decided in `docs/architecture.md`, §6).
