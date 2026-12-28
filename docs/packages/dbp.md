@@ -1,8 +1,8 @@
 # DBP — Data-Intensive Query Optimization
 
-> Status: **M2** — problem, alternatives, measurement plan, first measurements and the decision
-> (`docs/adr/001-sales-indexes.md`). The load test in M3 measures the same queries under load.
-> Owner: Tibi.
+> Status: **M3** — problem, alternatives, measurement plan, measurements and the decision
+> (`docs/adr/001-sales-indexes.md`). The load test (`docs/capacity.md`) measures the same queries
+> under load. Owner: Tibi.
 
 ## 1. Problem
 
@@ -21,6 +21,9 @@ Typical queries:
 | Q4 | Category filter | `categoryId=2` (needs `sales → products`) |
 | Q5 | Aggregate by month | `indicator=sum&groupBy=month` |
 | Q6 | Aggregate by category with a date range | `indicator=avg&groupBy=category&from=…&to=…` |
+| Q7 | All sales of the dataset, for the client computation (WRK) | `GET /api/datasets/:id/series` |
+
+Q7 is the one request that reads every sale of a dataset, on purpose (section 3, G).
 
 ## 2. Baseline (reference implementation)
 
@@ -76,6 +79,27 @@ The baseline is measured first, so every optimization has a "before".
 - **Result:** a page of sales runs 2 statements (the count and the page with its joins), an
   aggregate 1 or 2 (the second reads the names of the groups), whatever the page size. No N+1.
 
+### G. The series for the client computation (Q7)
+- **Why it reads every sale:** the WRK computation compares every two weeks of the dataset in the
+  browser (`docs/packages/wrk.md`), so it needs all the sales. The page asks for them once, at the
+  first run of the computation, and keeps them.
+- **What keeps it small:** one query with only the four columns the computation uses; plain rows
+  instead of Sequelize objects; the sales are read in date order through `sales_dataset_sold_at`, so
+  SQLite does not sort them; the answer has one array per column, so the field names are not repeated
+  (3.4 MB for 100,000 sales, against 7.1 MB as a list of objects).
+- **Alternatives:**
+  - totals per day, product and city with `GROUP BY`: 94,241 groups for 100,000 sales, only 6% fewer
+    rows, and the computation would no longer start from the sales;
+  - sending the rows one by one (streaming): the server would hold fewer rows at a time, but the
+    browser still receives and keeps all of them, and the code is more complex;
+  - compressing the answer (gzip): 0.4 MB instead of 3.4 MB, but it needs another package and helps
+    only on a slow network.
+- **Result:** we keep one query with one array per column. One call takes about 226 ms and 36 MB of
+  memory (section 4, "The series").
+- **Limits:** the time, the answer and the memory grow with the number of sales (about 10 times for
+  1,000,000 sales), and users who start the computation at the same time add up their memory. The
+  load test does not include this request (`docs/capacity.md`, section 5).
+
 ## 4. Measurement plan
 
 - **Data:** `scripts/seed.js` with a fixed random seed, 100,000 sales, same file for every run.
@@ -86,6 +110,9 @@ The baseline is measured first, so every optimization has a "before".
 - **Environment:** CPU, RAM, OS, Node.js version and SQLite storage (file, not memory) are recorded
   with every result. Results are compared only on the same machine.
 - **Query count:** Sequelize `logging` counts SQL statements per request (N+1 check).
+- **Answer and memory:** the size of one HTTP answer, and how much the heap grows during one call in
+  the service layer. The memory is an estimate, measured only when Node.js runs with `--expose-gc`,
+  which `npm run measure:dbp` does.
 
 How to repeat the measurements on another machine:
 
@@ -96,7 +123,7 @@ npm run measure:dbp                           # with the indexes
 ```
 
 `scripts/measure-dbp.js` prints the environment, a table of times (in the service layer and through
-HTTP) and the plan of every SQL statement.
+HTTP), answer sizes and memory, and the plan of every SQL statement.
 
 ### Results
 
@@ -148,6 +175,27 @@ slower (24 → 33 ms): it reads about a quarter of the sales through the date in
 whole table. All the times stay far below the p95 objectives in `docs/capacity.md` (500 ms for a page, 1 s for
 an aggregation).
 
+### The series (Q7)
+
+Measured later, on a slower cloud machine, so these numbers are not compared with the tables above:
+Intel Xeon 2.10 GHz × 4, 16 GB RAM, Linux, Node.js 22.23.5, SQLite 3.52.0, database file, 100,000 sales.
+
+| | Without indexes | With the indexes |
+|---|---|---|
+| Service median / p95 (ms) | 201.5 / 216.3 | 225.9 / 237.8 |
+| HTTP median / p95 (ms) | 247.8 / 267.0 | 262.9 / 280.9 |
+| Answer | 3.4 MB | 3.4 MB |
+| Memory of one call | 35.9 MB | 35.9 MB |
+| Plan | `SCAN Sale` + `USE TEMP B-TREE FOR ORDER BY` | `SEARCH Sale USING INDEX sales_dataset_sold_at (datasetId=?)` |
+
+- With the index Q7 is about 10% slower, for the same reason as Q6: it reads every sale through the
+  index instead of reading the table once and sorting it. The difference, about 25 ms, is small next
+  to the computation that follows in the browser, which takes seconds.
+- Through HTTP it takes about 40 ms more than in the service layer: turning 100,000 sales into JSON.
+- Most of the 36 MB is temporary (the rows read from the database before they are copied into the four
+  arrays) and is freed after the answer is sent: after a garbage collection, the arrays and the JSON
+  text together kept about 7 MB.
+
 ## 5. Correctness tests
 
 Implemented in `server/tests/sales.test.js` and `server/tests/dbp.test.js`:
@@ -161,5 +209,6 @@ Implemented in `server/tests/sales.test.js` and `server/tests/dbp.test.js`:
 ## 6. Decision
 
 The three indexes on `sales`, with `ANALYZE` after the seed and after every import; offset pagination,
-the exact count, the join for categories and SQL `GROUP BY` stay as they are. Details:
+the exact count, the join for categories and SQL `GROUP BY` stay as they are. The series (Q7) reads all
+the sales of a dataset on purpose, for the client computation (section 3, G). Details:
 `docs/adr/001-sales-indexes.md`.

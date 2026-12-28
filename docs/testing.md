@@ -33,7 +33,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Creating datasets, allowed and refused transitions, import (valid file, invalid line, missing file, retry, statistics updated after the import), admin only | `server/tests/lifecycle.test.js` | 7 |
 | Saved analyses: saving, list, reopening, renaming, changing the settings, deleting; another user's analysis → `404` (INV-4, AC-2.6); names unique for each user (AC-2.4); only datasets the user can open; invalid input | `server/tests/analyses.test.js` | 7 |
 | Exchange rate with the local simulator: correct rate, asked once a day; provider error, malformed answer, timeout and no connection → `503` (AC-3.2, AC-3.3); invalid parameters; checking the provider's answer | `server/tests/exchangeRates.test.js` | 6 |
-| DBP: the seed creates the indexes and their statistics; pages (INV-2), totals and aggregates identical with and without the indexes; the measurement script | `server/tests/dbp.test.js` | 3 |
+| DBP: the seed creates the indexes and their statistics; pages (INV-2), totals, aggregates and the series identical with and without the indexes; the measurement script, with plans, answer sizes and memory | `server/tests/dbp.test.js` | 3 |
 | Sensitive data: no response of any endpoint, for any role, with or without a token, contains a password hash, a salt, a token hash or their field names | `server/tests/sensitiveData.test.js` | 1 |
 | Production mode: the built page and its own addresses, its files, a missing file, unknown API addresses; without a build only the API | `server/tests/production.test.js` | 2 |
 | Load test script, with a stand-in for k6: every level runs with working tokens, the measurements are read and reported, a missed objective, a k6 failure, no k6, no database | `server/tests/loadTest.test.js` | 3 |
@@ -133,6 +133,7 @@ Coverage results for the server code (`server/**` and `scripts/**`, `npm run cov
 |---|---:|---:|---:|
 | 2026-12-28 (M2) | 70 | 94.6% | 89.86% |
 | 2026-12-28 (load test added) | 75 | 93.58% | 87.53% |
+| 2026-12-29 (series measured) | 75 | 93.65% | 88% |
 
 Lines that the tests do not run:
 
@@ -140,7 +141,7 @@ Lines that the tests do not run:
 |---|---|---|
 | `server/server.js` | 14–35 | Starts the server on a port and stops it on Ctrl+C. The tests start the app with `createApp` on a random port instead; checked by hand with `npm start`. |
 | `scripts/seed.js` | 194–207 | Command-line part. The tests call `seed()` directly; checked by hand with `npm run seed`. |
-| `scripts/measure-dbp.js` | 197–207 | Command-line part. The tests call `measure()` and `report()` directly; checked by hand with `npm run measure:dbp`. |
+| `scripts/measure-dbp.js` | 219–229 | Command-line part. The tests call `measure()` and `report()` directly; checked by hand with `npm run measure:dbp`. |
 | `scripts/load-test.js` | 41–44, 171–178 | The sample taken every second (the stand-in for k6 finishes sooner) and the command-line part; checked by hand with `npm run load`. |
 | `server/app.js` | 50–53 | Request body larger than 16 kB (`413`) and an unexpected error (`500`). |
 | `server/database.js` | 21–22 | Closing the connection when the database file cannot be opened. |
