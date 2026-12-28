@@ -40,7 +40,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 3. Client tests
 
-### Existing (58 tests)
+### Existing (65 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -53,6 +53,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Explore page: sales table, filters, sorting, pages, unknown page or filter value, empty result, errors | `client/tests/explore.test.jsx` | 11 |
 | Chart section: indicators and groupings, order of the groups, the same filters as the sales table, page kept, bars, line with gaps, the 20 largest values, empty result, error and retry | `client/tests/chart.test.jsx` | 11 |
 | Dataset management (admin): only the action allowed in each status, creating a dataset, a name already used, an import that succeeds or fails, buttons disabled while the server works, archive and restore, a change another admin made first, empty list, error and retry | `client/tests/admin.test.jsx` | 8 |
+| My analyses: the list, the address that Open builds and the Explore page it opens, rename, a name already used, cancel, delete only after a confirmation, buttons disabled while the server works, an analysis that no longer exists, empty list, error and retry | `client/tests/analyses.test.jsx` | 7 |
 
 ### Planned
 

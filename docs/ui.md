@@ -116,6 +116,17 @@ Analysts see only `ready` datasets (AC-1.1).
 
 **Open** goes to the Explore screen with the saved settings. Users see only their own analyses (AC-2.5).
 
+- The settings go into the address of the Explore screen, with the names it already reads: the saved
+  filters (`from`, `to`, `categoryId`, `productId`, `city`), then `indicator`, `groupBy` and `chartType`,
+  for example `/datasets/1?from=2025-01-01&city=Cluj-Napoca&indicator=count&groupBy=month&chartType=line`.
+  `currency` is not in the address yet; it is added together with amounts in EUR.
+- **Rename** shows a field with the current name in the same row. The field stays open until the
+  server accepts the new name, so a name the user already has is refused with a message.
+- **Delete** asks for a confirmation in the row first, because a deleted analysis cannot be restored.
+- While the server works on a change, all buttons are disabled. The list is loaded again after each
+  change, and also when the analysis no longer exists (for example, it was deleted in another tab).
+- The list shows the first 100 analyses in name order. If the user has more, the page says so.
+
 ## 6. Dataset management (admin)
 
 ```
