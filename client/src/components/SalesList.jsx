@@ -22,21 +22,25 @@ export default function SalesList({ datasetId, params, money, onChange }) {
   return (
     <section aria-busy={loading}>
       <h2>Sales</h2>
-      <p>
-        <label htmlFor="sort">Sort by</label>{" "}
-        <select id="sort" value={params.get("sort") ?? "soldAt"}
-          onChange={(event) => onChange({ sort: event.target.value })}>
-          <option value="soldAt">Date</option>
-          <option value="amount">Amount</option>
-          <option value="quantity">Quantity</option>
-        </select>{" "}
-        <label htmlFor="order">Order</label>{" "}
-        <select id="order" value={params.get("order") ?? "desc"}
-          onChange={(event) => onChange({ order: event.target.value })}>
-          <option value="desc">Descending</option>
-          <option value="asc">Ascending</option>
-        </select>
-      </p>
+      <div className="fields">
+        <div className="field">
+          <label htmlFor="sort">Sort by</label>
+          <select id="sort" value={params.get("sort") ?? "soldAt"}
+            onChange={(event) => onChange({ sort: event.target.value })}>
+            <option value="soldAt">Date</option>
+            <option value="amount">Amount</option>
+            <option value="quantity">Quantity</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="order">Order</label>
+          <select id="order" value={params.get("order") ?? "desc"}
+            onChange={(event) => onChange({ order: event.target.value })}>
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </select>
+        </div>
+      </div>
 
       <p role="status">
         {loading && "Loading..."}
@@ -54,9 +58,9 @@ export default function SalesList({ datasetId, params, money, onChange }) {
           <ScrollArea label="Sales table">
             <SalesTable sales={answer.data} money={money} />
           </ScrollArea>
-          <p>
+          <p className="buttons">
             <button type="button" disabled={page === 1} onClick={() => onChange({ page: page - 1 })}>Previous</button>
-            {` Page ${page.toLocaleString("en-US")} of ${pageCount.toLocaleString("en-US")} `}
+            <span>{`Page ${page.toLocaleString("en-US")} of ${pageCount.toLocaleString("en-US")}`}</span>
             <button type="button" disabled={page === pageCount} onClick={() => onChange({ page: page + 1 })}>Next</button>
           </p>
         </>

@@ -35,11 +35,13 @@ export default function SaveAnalysis({ datasetId, config }) {
   return (
     <>
       {open ? (
-        <form onSubmit={save} aria-label="Save analysis">
-          <label htmlFor="analysis-name">Name</label>{" "}
-          <input id="analysis-name" value={name} onChange={(event) => setName(event.target.value)}
-            required maxLength={100} />{" "}
-          <button type="submit" disabled={busy}>Save</button>{" "}
+        <form className="fields" onSubmit={save} aria-label="Save analysis">
+          <div className="field">
+            <label htmlFor="analysis-name">Name</label>
+            <input id="analysis-name" value={name} onChange={(event) => setName(event.target.value)}
+              required maxLength={100} />
+          </div>
+          <button type="submit" disabled={busy}>Save</button>
           <button type="button" disabled={busy} onClick={() => showForm(false)}>Cancel</button>
         </form>
       ) : (

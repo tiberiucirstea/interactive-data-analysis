@@ -13,7 +13,7 @@ export default function DatasetsPage() {
       {error && <LoadError error={error} onRetry={retry} />}
       {answer?.data.length === 0 && <p>There are no datasets to explore yet.</p>}
       {answer?.data.length > 0 && (
-        <ul>
+        <ul className="list">
           {answer.data.map((dataset) => (
             <li key={dataset.id}>
               <Link to={`/datasets/${dataset.id}`}>{dataset.name}</Link>

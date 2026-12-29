@@ -27,19 +27,23 @@ export default function LoginPage() {
   }
 
   return (
-    <main>
+    <main className="login">
       <h1>Log in</h1>
-      <form onSubmit={handleSubmit}>
-        <p>
-          <label htmlFor="email">Email</label>{" "}
-          <input id="email" type="email" autoComplete="username" required
-            value={email} onChange={(event) => setEmail(event.target.value)} />
-        </p>
-        <p>
-          <label htmlFor="password">Password</label>{" "}
-          <input id="password" type="password" autoComplete="current-password" required
-            value={password} onChange={(event) => setPassword(event.target.value)} />
-        </p>
+      <form className="panel" onSubmit={handleSubmit}>
+        <div className="fields">
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input id="email" type="email" autoComplete="username" required
+              value={email} onChange={(event) => setEmail(event.target.value)} />
+          </div>
+        </div>
+        <div className="fields">
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <input id="password" type="password" autoComplete="current-password" required
+              value={password} onChange={(event) => setPassword(event.target.value)} />
+          </div>
+        </div>
         <button type="submit" disabled={sending}>{sending ? "Logging in..." : "Log in"}</button>
         {error && <p role="alert">{error}</p>}
       </form>

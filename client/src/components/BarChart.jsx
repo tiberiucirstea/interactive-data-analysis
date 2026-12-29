@@ -13,15 +13,15 @@ export default function BarChart({ groups, title, format }) {
   const barWidth = (value) => (value / largest) * (WIDTH - LABEL_WIDTH - VALUE_WIDTH);
 
   return (
-    <svg role="img" aria-label={`Bar chart: ${title}`} viewBox={`0 0 ${WIDTH} ${groups.length * ROW_HEIGHT}`}
-      style={{ width: "100%", minWidth: 500, maxWidth: 760 }} fontSize="14">
+    <svg className="chart" role="img" aria-label={`Bar chart: ${title}`} viewBox={`0 0 ${WIDTH} ${groups.length * ROW_HEIGHT}`}
+      fontSize="14">
       {groups.map((group, index) => (
         <g key={group.key} transform={`translate(0, ${index * ROW_HEIGHT})`}>
           <text x={LABEL_WIDTH - 8} y={ROW_HEIGHT / 2} textAnchor="end" dominantBaseline="central">
             {shorten(group.label)}
           </text>
           <rect x={LABEL_WIDTH} y={(ROW_HEIGHT - BAR_HEIGHT) / 2} width={barWidth(group.value)} height={BAR_HEIGHT}
-            fill="#2563eb" />
+            className="mark" />
           <text x={LABEL_WIDTH + barWidth(group.value) + 6} y={ROW_HEIGHT / 2} dominantBaseline="central">
             {format(group.value)}
           </text>

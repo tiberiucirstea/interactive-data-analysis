@@ -5,24 +5,24 @@ import LoadError from "./LoadError.jsx";
 function SelectFilter({ id, label, allLabel, options, value, onChange }) {
   const known = value === "" || options.some((option) => option.id === value);
   return (
-    <>
-      <label htmlFor={id}>{label}</label>{" "}
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">{allLabel}</option>
         {!known && <option value={value}>{`${value} (not available)`}</option>}
         {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-      </select>{" "}
-    </>
+      </select>
+    </div>
   );
 }
 
 function DateFilter({ id, label, range, value, onChange }) {
   return (
-    <>
-      <label htmlFor={id}>{label}</label>{" "}
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
       <input id={id} type="date" min={range?.from} max={range?.to} value={value}
-        onChange={(event) => onChange(event.target.value)} />{" "}
-    </>
+        onChange={(event) => onChange(event.target.value)} />
+    </div>
   );
 }
 
@@ -39,13 +39,13 @@ export default function SalesFilters({ datasetId, params, onChange }) {
 
   return (
     <section aria-label="Filters">
-      <p>
+      <div className="fields">
         <DateFilter id="from" label="From" range={dateRange} value={valueOf("from")}
           onChange={(from) => onChange({ from })} />
         <DateFilter id="to" label="To" range={dateRange} value={valueOf("to")}
           onChange={(to) => onChange({ to })} />
-      </p>
-      <p>
+      </div>
+      <div className="fields">
         {/* The chosen product may not belong to the new category, so it is cleared. */}
         <SelectFilter id="category" label="Category" allLabel="All categories" options={categories}
           value={categoryId} onChange={(value) => onChange({ categoryId: value, productId: "" })} />
@@ -54,7 +54,7 @@ export default function SalesFilters({ datasetId, params, onChange }) {
         <SelectFilter id="city" label="City" allLabel="All cities"
           options={cities.map((city) => ({ id: city, name: city }))}
           value={valueOf("city")} onChange={(city) => onChange({ city })} />
-      </p>
+      </div>
     </section>
   );
 }

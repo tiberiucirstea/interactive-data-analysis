@@ -63,33 +63,35 @@ export default function AdminPage() {
       {datasets.error && <LoadError error={datasets.error} onRetry={datasets.retry} />}
       {datasets.answer?.data.length === 0 && <p>There are no datasets yet.</p>}
       {datasets.answer?.data.length > 0 && (
-        <ScrollArea label="Datasets">
-          <table>
-            <thead>
-              <tr><th>Name</th><th>Status</th><th>Action</th></tr>
-            </thead>
-            <tbody>
-              {datasets.answer.data.map((dataset) => {
-                const next = ACTIONS[dataset.status];
-                return (
-                  <tr key={dataset.id}>
-                    <td>{dataset.name}</td>
-                    <td>{dataset.status}</td>
-                    <td>
-                      {next && (
-                        <button type="button" disabled={busy} aria-label={`${next.label}: ${dataset.name}`}
-                          onClick={() => send(`/api/datasets/${dataset.id}/transitions`, { action: next.action },
-                            describeResult)}>
-                          {next.label}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </ScrollArea>
+        <div className="panel">
+          <ScrollArea label="Datasets">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Status</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                {datasets.answer.data.map((dataset) => {
+                  const next = ACTIONS[dataset.status];
+                  return (
+                    <tr key={dataset.id}>
+                      <td>{dataset.name}</td>
+                      <td>{dataset.status}</td>
+                      <td>
+                        {next && (
+                          <button type="button" disabled={busy} aria-label={`${next.label}: ${dataset.name}`}
+                            onClick={() => send(`/api/datasets/${dataset.id}/transitions`, { action: next.action },
+                              describeResult)}>
+                            {next.label}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </ScrollArea>
+        </div>
       )}
     </>
   );
@@ -109,13 +111,17 @@ function CreateDataset({ busy, onCreate }) {
   }
 
   return (
-    <form onSubmit={submit} aria-label="New dataset">
-      <label htmlFor="dataset-name">Name</label>{" "}
-      <input id="dataset-name" value={name} onChange={(event) => setName(event.target.value)}
-        required maxLength={100} />{" "}
-      <label htmlFor="dataset-description">Description</label>{" "}
-      <input id="dataset-description" value={description} onChange={(event) => setDescription(event.target.value)}
-        maxLength={1000} />{" "}
+    <form className="panel fields" onSubmit={submit} aria-label="New dataset">
+      <div className="field">
+        <label htmlFor="dataset-name">Name</label>
+        <input id="dataset-name" value={name} onChange={(event) => setName(event.target.value)}
+          required maxLength={100} />
+      </div>
+      <div className="field">
+        <label htmlFor="dataset-description">Description</label>
+        <input id="dataset-description" value={description} onChange={(event) => setDescription(event.target.value)}
+          maxLength={1000} />
+      </div>
       <button type="submit" disabled={busy}>Create</button>
     </form>
   );

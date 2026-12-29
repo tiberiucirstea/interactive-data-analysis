@@ -10,8 +10,8 @@ export default function SalesTable({ sales, money }) {
           <th>Product</th>
           <th>Category</th>
           <th>City</th>
-          <th>Quantity</th>
-          <th>{`Amount (${money.currency})`}</th>
+          <th className="number">Quantity</th>
+          <th className="number">{`Amount (${money.currency})`}</th>
         </tr>
       </thead>
       <tbody>
@@ -21,8 +21,8 @@ export default function SalesTable({ sales, money }) {
             <td>{sale.product}</td>
             <td>{sale.category}</td>
             <td>{sale.city}</td>
-            <td>{sale.quantity}</td>
-            <td>{formatAmount(sale.amount * money.rate)}</td>
+            <td className="number">{sale.quantity}</td>
+            <td className="number">{formatAmount(sale.amount * money.rate)}</td>
           </tr>
         ))}
       </tbody>

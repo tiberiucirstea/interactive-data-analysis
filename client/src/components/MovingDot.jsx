@@ -14,8 +14,8 @@ export default function MovingDot() {
   }, []);
 
   return (
-    <div aria-hidden="true" style={{ position: "relative", height: 20, maxWidth: 400, background: "#e5e7eb" }}>
-      <div ref={dot} style={{ position: "absolute", top: 4, width: 12, height: 12, borderRadius: "50%", background: "#2563eb" }} />
+    <div className="moving-dot" aria-hidden="true">
+      <div ref={dot} />
     </div>
   );
 }

@@ -114,7 +114,7 @@ test("months can be drawn as a line, with a gap for a month without sales", asyn
   await openChart({
     aggregates: () => Response.json({ data: months, meta: { indicator: "sum", groupBy: "month" } }),
   });
-  await userEvent.selectOptions(await screen.findByLabelText("as"), "Line");
+  await userEvent.selectOptions(await screen.findByLabelText("Draw as"), "Line");
   const drawing = await screen.findByRole("img", { name: "Line chart: Total amount (RON) by month" });
   expect(drawing.querySelector("path").getAttribute("d").replace(/[^ML]/g, "")).toBe("MLLM");
   const point = drawing.querySelector("[data-month='2025-03']");
@@ -139,7 +139,7 @@ test("one month is drawn as one point", async () => {
 test("groups that are not months are always drawn as bars", async () => {
   await openChart({ address: "/datasets/1?chartType=line&groupBy=city" });
   expect(await screen.findByRole("img", { name: "Bar chart: Total amount (RON) by city" })).toBeInTheDocument();
-  expect(screen.getByLabelText("as")).toBeDisabled();
+  expect(screen.getByLabelText("Draw as")).toBeDisabled();
   await userEvent.selectOptions(screen.getByLabelText("Group by"), "Month");
   expect(await screen.findByRole("img", { name: "Line chart: Total amount (RON) by month" })).toBeInTheDocument();
 });

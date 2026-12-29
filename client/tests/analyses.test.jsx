@@ -69,7 +69,7 @@ test("Open shows the Explore page with the saved filters, indicator, grouping an
   }));
   expect(screen.getByLabelText("Show")).toHaveValue("count");
   expect(screen.getByLabelText("Group by")).toHaveValue("month");
-  expect(screen.getByLabelText("as")).toHaveValue("line");
+  expect(screen.getByLabelText("Draw as")).toHaveValue("line");
 });
 
 test("renames an analysis and loads the list again", async () => {

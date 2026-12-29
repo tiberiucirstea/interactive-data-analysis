@@ -67,28 +67,28 @@ export default function AnalysesPage() {
       {analyses.error && <LoadError error={analyses.error} onRetry={analyses.retry} />}
       {list?.data.length === 0 && <p>You have no saved analyses yet. Save one from the Explore page of a dataset.</p>}
       {list?.data.length > 0 && (
-        <ul aria-label="Saved analyses">
+        <ul className="list" aria-label="Saved analyses">
           {list.data.map((analysis) => {
             const task = editing?.id === analysis.id ? editing.task : null;
             return (
-              <li key={analysis.id}>
+              <li key={analysis.id} className="row">
                 {task === "rename" ? (
                   <RenameForm analysis={analysis} busy={busy} onRename={(name) => rename(analysis, name)}
                     onCancel={() => setEditing(null)} />
                 ) : (
                   <>
-                    {analysis.name}{" "}
-                    <Link to={exploreAddress(analysis)} aria-label={`Open: ${analysis.name}`}>Open</Link>{" "}
+                    <span>{analysis.name}</span>
+                    <Link to={exploreAddress(analysis)} aria-label={`Open: ${analysis.name}`}>Open</Link>
                     <button type="button" disabled={busy} aria-label={`Rename: ${analysis.name}`}
-                      onClick={() => setEditing({ id: analysis.id, task: "rename" })}>Rename</button>{" "}
+                      onClick={() => setEditing({ id: analysis.id, task: "rename" })}>Rename</button>
                     <button type="button" disabled={busy} aria-label={`Delete: ${analysis.name}`}
                       onClick={() => setEditing({ id: analysis.id, task: "delete" })}>Delete</button>
                   </>
                 )}
                 {task === "delete" && (
-                  <p>
-                    Delete &quot;{analysis.name}&quot;? This cannot be undone.{" "}
-                    <button type="button" disabled={busy} onClick={() => remove(analysis)}>Yes, delete</button>{" "}
+                  <p className="buttons">
+                    <span>Delete &quot;{analysis.name}&quot;? This cannot be undone.</span>
+                    <button type="button" disabled={busy} onClick={() => remove(analysis)}>Yes, delete</button>
                     <button type="button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
                   </p>
                 )}
@@ -116,10 +116,12 @@ function RenameForm({ analysis, busy, onRename, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} aria-label={`Rename ${analysis.name}`}>
-      <label htmlFor={id}>New name</label>{" "}
-      <input id={id} value={name} onChange={(event) => setName(event.target.value)} required maxLength={100} />{" "}
-      <button type="submit" disabled={busy}>Save name</button>{" "}
+    <form className="fields" onSubmit={submit} aria-label={`Rename ${analysis.name}`}>
+      <div className="field">
+        <label htmlFor={id}>New name</label>
+        <input id={id} value={name} onChange={(event) => setName(event.target.value)} required maxLength={100} />
+      </div>
+      <button type="submit" disabled={busy}>Save name</button>
       <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>
     </form>
   );
