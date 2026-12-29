@@ -5,6 +5,7 @@ import { formatAmount, formatCount } from "../format.js";
 import BarChart from "./BarChart.jsx";
 import LineChart from "./LineChart.jsx";
 import LoadError from "./LoadError.jsx";
+import SaveAnalysis from "./SaveAnalysis.jsx";
 import ScrollArea from "./ScrollArea.jsx";
 
 const INDICATORS = {
@@ -26,6 +27,13 @@ export default function SalesChart({ datasetId, params, money, onChange }) {
   const indicator = params.get("indicator") ?? "sum";
   const groupBy = params.get("groupBy") ?? "month";
   const chartType = params.get("chartType") === "line" ? "line" : "bar";
+
+  // What Save analysis keeps.
+  const config = {
+    filters: Object.fromEntries(pickParameters(params, FILTERS)),
+    indicator, groupBy, chartType,
+    currency: params.get("currency") === "EUR" ? "EUR" : "RON",
+  };
 
   const query = pickParameters(params, FILTERS);
   query.set("indicator", indicator);
@@ -59,23 +67,23 @@ export default function SalesChart({ datasetId, params, money, onChange }) {
       </p>
       {error && <LoadError error={error} onRetry={retry} />}
       {answer?.data.length > 0 && (
-        <Result datasetId={datasetId} filters={Object.fromEntries(pickParameters(params, FILTERS))} groups={answer.data}
-          meta={answer.meta} chartType={chartType} money={money} loading={loading} />
+        <Result datasetId={datasetId} config={config} groups={answer.data} meta={answer.meta} money={money}
+          loading={loading} />
       )}
     </section>
   );
 }
 
-// The chart, the export buttons and the table with the same values.
+// The chart, the buttons for saving and exporting, and the table with the same values.
 // "meta" says what the server calculated, so the titles are right even while a new choice is loading.
-function Result({ datasetId, filters, groups, meta, chartType, money, loading }) {
+function Result({ datasetId, config, groups, meta, money, loading }) {
   const { name, isAmount, format } = INDICATORS[meta.indicator];
   const byMonth = meta.groupBy === "month";
   const unit = isAmount ? ` (${money.currency})` : "";
   const ordered = inDisplayOrder(groups, meta.groupBy)
     .map((group) => (isAmount ? { ...group, value: group.value * money.rate } : group));
   const drawn = byMonth ? ordered : ordered.slice(0, MAX_BARS);
-  const Drawing = byMonth && chartType === "line" ? LineChart : BarChart;
+  const Drawing = byMonth && config.chartType === "line" ? LineChart : BarChart;
   const by = `by ${GROUPINGS[meta.groupBy].toLowerCase()}`;
 
   // The files have the values of the table, in the currency that is shown.
@@ -85,7 +93,7 @@ function Result({ datasetId, filters, groups, meta, chartType, money, loading })
     downloadFile(`${fileName}.csv`, "text/csv", toCsv([[GROUPINGS[meta.groupBy], name + unit], ...rows]));
   }
   function exportJson() {
-    const content = { datasetId, ...meta, filters };
+    const content = { datasetId, ...meta, filters: config.filters };
     if (isAmount) content.currency = money.currency;
     if (isAmount && money.date) content.exchangeRate = { rate: money.rate, date: money.date };
     content.data = ordered.map((group) => ({ ...group, value: toCents(group.value) }));
@@ -104,6 +112,7 @@ function Result({ datasetId, filters, groups, meta, chartType, money, loading })
         <button type="button" disabled={loading} onClick={exportCsv}>Export CSV</button>{" "}
         <button type="button" disabled={loading} onClick={exportJson}>Export JSON</button>
       </p>
+      <SaveAnalysis datasetId={datasetId} config={config} />
       {/* The key starts a new table for each choice, so it is shown from its first row. */}
       <ScrollArea key={`${name} ${by}`} label="Chart values" maxHeight="24rem">
         <table>

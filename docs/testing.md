@@ -40,7 +40,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 3. Client tests
 
-### Existing (79 tests)
+### Existing (83 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -57,12 +57,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | My analyses: the list, the address that Open builds and the Explore page it opens, rename, a name already used, cancel, delete only after a confirmation, buttons disabled while the server works, an analysis that no longer exists, empty list, error and retry | `client/tests/analyses.test.jsx` | 7 |
 | Currency: all amounts of the page in EUR with the rate and its date; amounts in RON while the rate loads and when it is not available (AC-3.2, AC-3.3) | `client/tests/currency.test.jsx` | 4 |
 | Export of the chart result as CSV and JSON, in the currency that is shown (AC-3.1) | `client/tests/export.test.jsx` | 4 |
-
-### Planned
-
-| Area | What is checked | Requirement |
-|---|---|---|
-| Saving an analysis | An empty name is rejected; reopening restores the settings | AC-2.4, AC-2.5 |
+| Save analysis: the saved settings, an empty name, a name already used, Cancel (AC-2.4) | `client/tests/saveAnalysis.test.jsx` | 4 |
 
 Component tests use controlled data instead of the real server, so they are fast and repeatable.
 
