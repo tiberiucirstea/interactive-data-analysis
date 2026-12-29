@@ -1,7 +1,7 @@
 # Requirements
 
-> Status: **M2** — agreed by Tibi and Raluca. The server implements all of it; the pages for UW-2,
-> UW-3 and UW-4 are built in M3.
+> Status: **M3** — agreed by Tibi and Raluca and implemented: the server and the pages cover every
+> workflow below.
 > Source: project specification (Draft v2.0) — general specification, architectural packages, topic 8 sheet.
 
 ## 1. Purpose and scope

@@ -1,7 +1,6 @@
 # Testing
 
-> Status: **M2** — test plan, the tests written so far and the first coverage report. The final
-> results and the gap analysis are completed in M3.
+> Status: **M3** — test plan, all the tests, the final coverage report and the gap analysis.
 > Owners: Tibi (server, DBP, load test), Raluca (client, WRK, end-to-end test).
 
 Each person writes the tests for their own code. Tests are added in the same pull request as the
@@ -124,7 +123,7 @@ All tests must pass before a pull request is merged.
 | M2 | Server unit and integration tests, first client tests, initial coverage report, first DBP measurements, WRK measurements on the main thread |
 | M3 | Remaining client tests, end-to-end test, WRK worker tests and measurements, load test, final coverage and gap analysis |
 
-## 10. Results and gaps (M2 and M3)
+## 10. Results and gaps
 
 Coverage results for the server code (`server/**` and `scripts/**`, `npm run coverage`):
 
@@ -138,14 +137,19 @@ Lines that the tests do not run:
 
 | File | Lines | Why |
 |---|---|---|
-| `server/server.js` | 14–35 | Starts the server on a port and stops it on Ctrl+C. The tests start the app with `createApp` on a random port instead; checked by hand with `npm start`. |
+| `server/server.js` | 14–38 | Starts the server on a port and stops it on Ctrl+C. The tests start the app with `createApp` on a random port instead; checked by hand with `npm start`. |
 | `scripts/seed.js` | 194–207 | Command-line part. The tests call `seed()` directly; checked by hand with `npm run seed`. |
 | `scripts/measure-dbp.js` | 219–229 | Command-line part. The tests call `measure()` and `report()` directly; checked by hand with `npm run measure:dbp`. |
 | `scripts/load-test.js` | 41–44, 171–178 | The sample taken every second (the stand-in for k6 finishes sooner) and the command-line part; checked by hand with `npm run load`. |
-| `server/app.js` | 50–53 | Request body larger than 16 kB (`413`) and an unexpected error (`500`). |
+| `server/app.js` | 62–65 | Request body larger than 16 kB (`413`) and an unexpected error (`500`). |
 | `server/database.js` | 21–22 | Closing the connection when the database file cannot be opened. |
 | `server/services/imports.js` | 51 | The import file exists but cannot be read (for example, no permission). |
 | `server/routes/analyses.js`, `server/routes/datasets.js` | 71, 95 | A database error other than a duplicate name while saving; it goes to the `500` handler. |
+| `server/services/sales.js` | 106 (one branch) | Two groups with the same name, for example two products with the same name, are ordered by id; no test has two such products. |
+
+The coverage report is required for the backend code, so it measures only `server/**` and `scripts/**`.
+The client code is checked by its own 85 tests (section 3) and the end-to-end test, without a coverage
+report.
 
 Insufficiently tested functionality:
 
@@ -154,3 +158,40 @@ Insufficiently tested functionality:
 | Unexpected errors | No test causes a `500` or sends a body over 16 kB. The handler answers with a fixed message, without details. | Low |
 | Starting the server and the scripts from the command line | Only checked by hand. | Low |
 | Response times under load | Measured by `npm run load` at three levels (`docs/capacity.md`), not by `npm test`: it needs k6 and takes about 7 minutes. | Low |
+| The real Web Worker | The client tests run the worker code on the same thread (`client/tests/fakeWorker.js`), because the simulated page has no workers. The real worker was checked by hand in Safari and Chrome (`docs/packages/wrk.md`). | Low |
+| End-to-end workflows | The end-to-end test covers the analyst workflow only; the admin workflow, EUR and export are covered by the component and server tests. | Low |
+| The real exchange-rate provider | The tests use the local simulator; the real provider was checked by hand once (a rate of 0.18695 for 2026-12-24). | Low |
+| Phone layout | Checked by hand at 390 px wide; no automated test. | Low |
+
+## 11. Acceptance criteria and invariants
+
+Each criterion and invariant of `docs/requirements.md` and the tests that check it.
+
+| Criterion | Server tests | Client and end-to-end tests |
+|---|---|---|
+| AC-1.1 Analysts see only `ready` datasets | `datasets.test.js` | `datasets.test.jsx` |
+| AC-1.2 Filters, also combined | `sales.test.js` | `explore.test.jsx`, `analyst.spec.js` |
+| AC-1.3 Sorting | `sales.test.js` | `explore.test.jsx` |
+| AC-1.4 Server pages (25 by default, at most 100) | `sales.test.js` | `explore.test.jsx` |
+| AC-1.5, INV-2 Every sale exactly once over all pages | `sales.test.js`, `dbp.test.js` | — |
+| AC-1.6 Invalid parameters give `400` | `sales.test.js`, `datasets.test.js`, `aggregates.test.js`, `analyses.test.js` | `explore.test.jsx` |
+| AC-1.7 Loading and empty states | — | `datasets.test.jsx`, `explore.test.jsx`, `chart.test.jsx` |
+| AC-2.1 Indicators and groupings | `aggregates.test.js` | `chart.test.jsx` |
+| AC-2.2 The chart uses the active filters | `aggregates.test.js` | `chart.test.jsx` |
+| AC-2.3 Bar or line chart, and a table | — | `chart.test.jsx` |
+| AC-2.4 Save under a unique name | `analyses.test.js` | `saveAnalysis.test.jsx`, `analyst.spec.js` |
+| AC-2.5 Own analyses: open, rename, delete | `analyses.test.js` | `analyses.test.jsx`, `analyst.spec.js` |
+| AC-2.6, INV-4 Another user's analysis gives `404` | `analyses.test.js` | — |
+| AC-2.7, INV-1 The same result in the worker and on the main thread | — | `worker.test.js`, `similarWeeks.test.jsx` |
+| AC-3.1 Export as CSV and JSON | `aggregates.test.js` | `export.test.jsx` |
+| AC-3.2 Amounts in RON or EUR | `exchangeRates.test.js` | `currency.test.jsx` |
+| AC-3.3 Without a rate, the page stays in RON | `exchangeRates.test.js` | `currency.test.jsx` |
+| AC-4.1 The admin creates a `draft` dataset | `lifecycle.test.js` | `admin.test.jsx` |
+| AC-4.2 Only the allowed transitions | `lifecycle.test.js` | `admin.test.jsx` |
+| AC-4.3, INV-5 An invalid transition gives `409` and changes nothing | `lifecycle.test.js` | `admin.test.jsx` |
+| AC-4.4 An analyst's lifecycle request gives `403` | `lifecycle.test.js` | `login.test.jsx` |
+| AC-4.5, INV-3 Analysts reach a dataset only while it is `ready` | `datasets.test.js`, `sales.test.js`, `analyses.test.js`, `lifecycle.test.js` | — |
+| INV-6 Valid quantities, amounts, prices and references | `models.test.js`, `lifecycle.test.js` | — |
+
+Server tests are in `server/tests/`, client tests in `client/tests/` (`similarWeeks.test.js` and
+`pauseMonitor.test.js` in `client/src/compute/`), and the end-to-end test in `tests/e2e/`.
