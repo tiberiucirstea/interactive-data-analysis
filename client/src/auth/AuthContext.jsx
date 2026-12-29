@@ -9,10 +9,13 @@ export const useAuth = () => useContext(AuthContext);
 // The token stays only in memory, so reloading the page logs the user out.
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
+  // True after the user presses Log out, but not after the session expires.
+  const [loggedOut, setLoggedOut] = useState(false);
 
   async function logIn(email, password) {
     const { data } = await request("/api/tokens", { method: "POST", body: { email, password } });
     const me = await request("/api/me", { token: data.token });
+    setLoggedOut(false);
     setSession({ token: data.token, user: me.data });
   }
 
@@ -28,13 +31,14 @@ export function AuthProvider({ children }) {
   }, [token]);
 
   async function logOut() {
+    setLoggedOut(true);
     setSession(null);
     // If this request fails, the token still expires on the server after one hour.
     await request("/api/tokens/current", { method: "DELETE", token }).catch(() => {});
   }
 
   return (
-    <AuthContext.Provider value={{ user: session?.user ?? null, logIn, logOut, authRequest }}>
+    <AuthContext.Provider value={{ user: session?.user ?? null, loggedOut, logIn, logOut, authRequest }}>
       {children}
     </AuthContext.Provider>
   );

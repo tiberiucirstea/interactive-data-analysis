@@ -40,7 +40,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 
 ## 3. Client tests
 
-### Existing (83 tests)
+### Existing (85 tests)
 
 | Area | File | Tests |
 |---|---|---:|
@@ -48,7 +48,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | The worker: exactly the same result as the main thread (INV-1), its progress | `client/tests/worker.test.js` | 2 |
 | Measuring how long the page is blocked | `client/src/compute/pauseMonitor.test.js` | 1 |
 | Requests to the server and their errors | `client/src/api/request.test.js` | 4 |
-| Login, logout, protected pages, admin link | `client/tests/login.test.jsx` | 6 |
+| Login, logout and the login after it, protected pages, admin link | `client/tests/login.test.jsx` | 7 |
 | Dataset catalogue: loading, list, empty list, error and retry, expired session | `client/tests/datasets.test.jsx` | 4 |
 | Similar weeks on the page: result, times, loading the sales once, changing the dataset, errors; in the worker: the same result, Cancel, a worker error | `client/tests/similarWeeks.test.jsx` | 8 |
 | Explore page: sales table, filters, sorting, pages, unknown page or filter value, empty result, errors | `client/tests/explore.test.jsx` | 11 |
@@ -57,7 +57,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | My analyses: the list, the address that Open builds and the Explore page it opens, rename, a name already used, cancel, delete only after a confirmation, buttons disabled while the server works, an analysis that no longer exists, empty list, error and retry | `client/tests/analyses.test.jsx` | 7 |
 | Currency: all amounts of the page in EUR with the rate and its date; amounts in RON while the rate loads and when it is not available (AC-3.2, AC-3.3) | `client/tests/currency.test.jsx` | 4 |
 | Export of the chart result as CSV and JSON, in the currency that is shown (AC-3.1) | `client/tests/export.test.jsx` | 4 |
-| Save analysis: the saved settings, an empty name, a name already used, Cancel (AC-2.4) | `client/tests/saveAnalysis.test.jsx` | 4 |
+| Save analysis: the saved settings, the message after saving, an empty name, a name already used, Cancel (AC-2.4) | `client/tests/saveAnalysis.test.jsx` | 5 |
 
 Component tests use controlled data instead of the real server, so they are fast and repeatable.
 

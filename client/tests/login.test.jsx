@@ -55,3 +55,13 @@ test("logging out returns to login and cancels the token on the server", async (
     method: "DELETE", headers: { Authorization: "Bearer ana@example.test" },
   }));
 });
+
+test("after Log out, the next login opens the datasets, not the page of the previous user", async () => {
+  fakeServer();
+  openApp("/analyses?city=Craiova");
+  await logIn("ana@example.test");
+  expect(await pageTitle("My analyses")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Log out" }));
+  await logIn("admin@example.test");
+  expect(await pageTitle("Datasets")).toBeInTheDocument();
+});

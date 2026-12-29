@@ -104,6 +104,22 @@ We use a copy. Starting the worker, copying the sales and all the messages take 
 - **Environment:** CPU, RAM, OS and browser version are recorded. Results are compared only on the
   same machine.
 
+How to repeat the measurements on another machine:
+
+```sh
+npm run seed     # the dataset with 100,000 sales
+npm run build
+npm start        # page and API on http://127.0.0.1:3000
+```
+
+1. Connect the computer to its charger, close the other heavy applications and open the address in the browser.
+2. Log in as an analyst, open the dataset "Online shop sales 2024-2025" and go to **Weeks with similar sales**.
+3. Press **Run on main thread** 11 times, one run after another. The table **Measurements** shows the computation
+   time, the total time and the longest pause of each run. The first run is the warm-up and is not counted.
+4. Reload the page, log in again and do the same with **Run in Web Worker**.
+5. For the memory, find the process of the page (on macOS: Activity Monitor, tab Memory, update every second).
+   Read it at rest after one run, then the highest value during 5 runs of each version.
+
 ### Results
 
 Median / maximum of 10 runs, after one warm-up run:
