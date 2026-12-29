@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: **M2** — schema, API and integration contracts, implemented on the server.
+> Status: **M3** — schema, API, integration contracts and production mode, as implemented.
 > Based on `docs/requirements.md`.
 
 ## 1. Overview
@@ -152,6 +152,7 @@ random sequence, so the file does not change the other sales.
 | 403 | Authenticated, but the role is not allowed |
 | 404 | Resource not found, or a saved analysis owned by someone else |
 | 409 | Invalid dataset state transition, duplicate name |
+| 413 | Request body larger than 16 kB |
 | 503 | Exchange-rate service unavailable |
 | 500 | Unexpected error (no internal details in the body) |
 
@@ -229,7 +230,8 @@ Lists are sorted by name; `dateRange` is `null` when the dataset has no sales.
 - `format=csv` sends the same groups as a file download (`text/csv`, `Content-Disposition: attachment`),
   with two columns named after the grouping and the indicator, for example `city,sum`. The file starts
   with a UTF-8 byte order mark, so spreadsheet programs show the Romanian letters correctly, and text
-  that starts with `=`, `+`, `-` or `@` gets a `'` in front, so it is never run as a formula.
+  that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front, so it is never
+  run as a formula.
 
 **Series** (`GET /api/datasets/:id/series`) — input of the WRK computation, which finds weeks with
 similar sales by comparing how much of each product was sold in each city (details in
@@ -353,6 +355,17 @@ see (an analyst asking for a dataset that is not `ready`), both return `404 not_
   extension that is not under `/api` gets `index.html`, so the page's own addresses (`/datasets/1`)
   work after a reload; unknown `/api` addresses and missing files stay `404`.
 - **Errors:** central handler, no stack traces or secrets in responses or logs.
+- **Secrets:** the settings are read from `.env`, which Git ignores; `.env.example` has no real values.
+  The demo password of the seeded users is for local use only.
+- **Input and queries:** every parameter and body is checked on the server, unknown fields are refused,
+  sort columns and groupings come from fixed lists, and Sequelize sends the values as parameters, never
+  inside the SQL text. `server/tests/sensitiveData.test.js` checks that no answer contains a password
+  hash, a salt or a token hash.
+- **Dependencies:** `npm audit` still reports advisories that `npm audit fix` does not remove: `tar`
+  (through `sqlite3`, used only while the package is installed), `uuid` (through `sequelize`, which
+  calls only `v1` and `v4`, not the affected `v3`, `v5` and `v6`) and `glob`/`minimatch` (through `c8`, used only for
+  the coverage report). `npm audit fix --force` would install much older `sequelize` and `c8`, so it
+  is not used.
 
 ## 5. External integration — exchange rates
 
@@ -373,7 +386,7 @@ see (an analyst asking for a dataset that is not `ready`), both return `404 not_
   tests, which never use the network. Its modes are `ok`, `timeout` (never answers), `error`
   (answers `500`) and `malformed` (answers with a body that is not JSON).
 
-## 6. Decisions and open questions
+## 6. Decisions
 
 - **Pagination:** offset/limit with a stable order; cursor pagination was measured and not adopted
   (`docs/adr/001-sales-indexes.md`).

@@ -13,7 +13,7 @@ Source of truth: the project specification (Draft v2.0): general specification, 
 challenge packages and the topic 8 sheet. This file summarizes them; if they disagree, the specification wins.
 
 Users explore large datasets, compute indicators and build visualizations.
-Our data domain is **sales of an online shop** (orders, products, categories, customers, cities, dates).
+Our data domain is **sales of an online shop** (sales, products, categories, cities, dates).
 
 Minimum functionality required by the topic sheet:
 dataset catalogue, filters, sorting, aggregation, charts, saved analyses, result export.
@@ -83,10 +83,10 @@ ADR in `docs/adr/` (problem, alternatives, decision, experiment/test, limitation
   check permissions on every operation and sensitive object, parameterized queries, no sensitive data
   in responses or logs, document CORS, token/cookie and error policy.
 
-## 7. Draft domain design (to be confirmed in `docs/requirements.md`)
+## 7. Domain design (details in `docs/requirements.md`)
 
 - **Roles:** `admin` (manages datasets and their lifecycle) and `analyst` (explores data, saves analyses, exports).
-- **Entities:** `User`, `Dataset`, `Category`, `Product`, `Sale` (≈100,000 rows), `SavedAnalysis`.
+- **Entities:** `User`, `AuthToken`, `Dataset`, `Category`, `Product`, `Sale` (≈100,000 rows), `SavedAnalysis`.
 - **Multistate workflow:** dataset lifecycle `draft → importing → ready → archived` (or `failed`);
   only an admin may change the state; invalid transitions are rejected by the server.
 - **External service:** exchange rates, so sales can be shown in RON or EUR (local simulator allowed for tests).
@@ -102,14 +102,15 @@ interactive-data-analysis/
 ├── package.json        # one package for the server and the client, with its lockfile
 ├── .env.example
 ├── .c8rc.json          # coverage settings
-├── client/             # React + Vite SPA: src/ (api, auth, components, compute, pages), tests/
+├── client/             # React + Vite SPA: src/ (api, auth, components, compute, pages, workers), tests/
 ├── server/             # Express + Sequelize + SQLite API: routes, services, models, external, security, tests
 ├── scripts/            # seed.js, measure-dbp.js, load-test.js
 ├── load/               # k6 workload of the load test (workload.js)
-└── docs/               # required documentation, with adr/ and packages/
+├── tests/e2e/          # end-to-end test (Playwright)
+└── docs/               # required documentation, with adr/, packages/ and images/
 ```
 
-Planned additions: `client/src/workers/`, `tests/e2e/`, `docs/ai-usage.md`.
+Planned addition: `docs/ai-usage.md`.
 
 ## 9. Required deliverables
 

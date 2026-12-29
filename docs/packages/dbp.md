@@ -103,8 +103,8 @@ The baseline is measured first, so every optimization has a "before".
 ## 4. Measurement plan
 
 - **Data:** `scripts/seed.js` with a fixed random seed, 100,000 sales, same file for every run.
-- **Query plan:** SQLite `EXPLAIN QUERY PLAN` for Q1–Q6, before and after each change
-  (e.g. `SCAN sales` before, `SEARCH sales USING INDEX …` after).
+- **Query plan:** SQLite `EXPLAIN QUERY PLAN` for Q1–Q7, before and after each change
+  (e.g. `SCAN Sale` before, `SEARCH Sale USING INDEX …` after).
 - **Timing:** each query run 20 times after a warm-up; report median and p95, measured in the
   service layer and through HTTP.
 - **Environment:** CPU, RAM, OS, Node.js version and SQLite storage (file, not memory) are recorded
