@@ -110,8 +110,6 @@ interactive-data-analysis/
 └── docs/               # required documentation, with adr/, packages/ and images/
 ```
 
-Planned addition: `docs/ai-usage.md`.
-
 ## 9. Required deliverables
 
 - `README.md` with setup, database init/seed, run, test, coverage, load test, production build/start.
