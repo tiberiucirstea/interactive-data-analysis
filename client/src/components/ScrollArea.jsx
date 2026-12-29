@@ -3,7 +3,7 @@
 // It can receive the focus, so it can also be scrolled from the keyboard.
 export default function ScrollArea({ label, maxHeight, children }) {
   return (
-    <div role="region" aria-label={label} tabIndex={0} style={{ overflow: "auto", maxHeight }}>
+    <div className="scroll-area" role="region" aria-label={label} tabIndex={0} style={{ maxHeight }}>
       {children}
     </div>
   );

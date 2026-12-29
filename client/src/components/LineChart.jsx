@@ -47,21 +47,20 @@ export default function LineChart({ groups, title, format }) {
   for (let month = first; month <= first + months; month += labelEvery) labels.push(month);
 
   return (
-    <svg role="img" aria-label={`Line chart: ${title}`} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      style={{ width: "100%", minWidth: 500, maxWidth: 760 }} fontSize="13">
+    <svg className="chart" role="img" aria-label={`Line chart: ${title}`} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} fontSize="13">
       {lines.map((value) => (
         <g key={value}>
-          <line x1={LEFT} x2={WIDTH - RIGHT} y1={y(value)} y2={y(value)} stroke="#d1d5db" />
+          <line x1={LEFT} x2={WIDTH - RIGHT} y1={y(value)} y2={y(value)} className="grid" />
           <text x={LEFT - 8} y={y(value)} textAnchor="end" dominantBaseline="central">{formatShort(value)}</text>
         </g>
       ))}
       {labels.map((month) => (
         <text key={month} x={x(month)} y={HEIGHT - 8} textAnchor="middle">{monthName(month)}</text>
       ))}
-      <path d={path} fill="none" stroke="#2563eb" strokeWidth="2" />
+      <path d={path} />
       {points.map((point) => (
         <g key={point.key}>
-          <circle cx={x(point.month)} cy={y(point.value)} r="4" fill="#2563eb" />
+          <circle cx={x(point.month)} cy={y(point.value)} r="4" className="mark" />
           {/* A larger invisible circle, so the point is easy to reach with the mouse. */}
           <circle cx={x(point.month)} cy={y(point.value)} r="12" fill="transparent" data-month={point.key}
             onPointerEnter={() => setActiveKey(point.key)} onPointerLeave={() => setActiveKey(null)} />

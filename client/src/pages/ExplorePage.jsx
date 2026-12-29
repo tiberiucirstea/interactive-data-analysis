@@ -41,8 +41,10 @@ function DatasetExplorer({ datasetId }) {
 
   return (
     <>
-      <h1>{dataset.answer.data.name}</h1>
-      <CurrencyChoice currency={currency} onChange={changeSettings} />
+      <div className="page-title">
+        <h1>{dataset.answer.data.name}</h1>
+        <CurrencyChoice currency={currency} onChange={changeSettings} />
+      </div>
       <SalesFilters datasetId={datasetId} params={params} onChange={changeSales} />
       <SalesList datasetId={datasetId} params={params} money={currency.money} onChange={changeSales} />
       <SalesChart datasetId={datasetId} params={params} money={currency.money} onChange={changeSettings} />

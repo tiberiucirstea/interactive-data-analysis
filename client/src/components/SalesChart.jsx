@@ -43,23 +43,29 @@ export default function SalesChart({ datasetId, params, money, onChange }) {
   return (
     <section aria-labelledby="chart-title" aria-busy={loading}>
       <h2 id="chart-title">Chart</h2>
-      <p>
-        <label htmlFor="indicator">Show</label>{" "}
-        <select id="indicator" value={indicator} onChange={(event) => onChange({ indicator: event.target.value })}>
-          {Object.entries(INDICATORS).map(([id, { name }]) => <option key={id} value={id}>{name}</option>)}
-        </select>{" "}
-        <label htmlFor="groupBy">Group by</label>{" "}
-        <select id="groupBy" value={groupBy} onChange={(event) => onChange({ groupBy: event.target.value })}>
-          {Object.entries(GROUPINGS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </select>{" "}
+      <div className="fields">
+        <div className="field">
+          <label htmlFor="indicator">Show</label>
+          <select id="indicator" value={indicator} onChange={(event) => onChange({ indicator: event.target.value })}>
+            {Object.entries(INDICATORS).map(([id, { name }]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="groupBy">Group by</label>
+          <select id="groupBy" value={groupBy} onChange={(event) => onChange({ groupBy: event.target.value })}>
+            {Object.entries(GROUPINGS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </div>
         {/* A line shows a change in time, so only months can be drawn as a line. */}
-        <label htmlFor="chartType">as</label>{" "}
-        <select id="chartType" value={groupBy === "month" ? chartType : "bar"} disabled={groupBy !== "month"}
-          onChange={(event) => onChange({ chartType: event.target.value })}>
-          <option value="bar">Bars</option>
-          <option value="line">Line</option>
-        </select>
-      </p>
+        <div className="field">
+          <label htmlFor="chartType">Draw as</label>
+          <select id="chartType" value={groupBy === "month" ? chartType : "bar"} disabled={groupBy !== "month"}
+            onChange={(event) => onChange({ chartType: event.target.value })}>
+            <option value="bar">Bars</option>
+            <option value="line">Line</option>
+          </select>
+        </div>
+      </div>
 
       <p role="status">
         {loading && "Loading..."}
@@ -108,23 +114,23 @@ function Result({ datasetId, config, groups, meta, money, loading }) {
       {drawn.length < ordered.length && (
         <p>{`The chart shows only the ${MAX_BARS} largest values. The table shows all ${formatCount(ordered.length)}.`}</p>
       )}
-      <p>
-        <button type="button" disabled={loading} onClick={exportCsv}>Export CSV</button>{" "}
+      <div className="buttons">
+        <SaveAnalysis datasetId={datasetId} config={config} />
+        <button type="button" disabled={loading} onClick={exportCsv}>Export CSV</button>
         <button type="button" disabled={loading} onClick={exportJson}>Export JSON</button>
-      </p>
-      <SaveAnalysis datasetId={datasetId} config={config} />
+      </div>
       {/* The key starts a new table for each choice, so it is shown from its first row. */}
       <ScrollArea key={`${name} ${by}`} label="Chart values" maxHeight="24rem">
         <table>
           <caption>{`${name} ${by}`}</caption>
-          <thead style={{ position: "sticky", top: 0, background: "white" }}>
-            <tr><th>{GROUPINGS[meta.groupBy]}</th><th>{name + unit}</th></tr>
+          <thead>
+            <tr><th>{GROUPINGS[meta.groupBy]}</th><th className="number">{name + unit}</th></tr>
           </thead>
           <tbody>
             {ordered.map((group) => (
               <tr key={group.key}>
                 <td>{group.label}</td>
-                <td>{format(group.value)}</td>
+                <td className="number">{format(group.value)}</td>
               </tr>
             ))}
           </tbody>

@@ -62,15 +62,16 @@ export default function SimilarWeeks({ datasetId, money }) {
     <section>
       <h2>Weeks with similar sales</h2>
       <MovingDot />
-      <p>
-        <button type="button" onClick={() => handleRun("main")} disabled={running}>Run on main thread</button>{" "}
+      <p className="buttons">
+        <button type="button" onClick={() => handleRun("main")} disabled={running}>Run on main thread</button>
         <button type="button" onClick={() => handleRun("worker")} disabled={running}>Run in Web Worker</button>
       </p>
       <p role="status">{status}</p>
       {progress !== null && (
-        <p>
-          <label htmlFor="progress">Progress</label>{" "}
-          <progress id="progress" max="100" value={progress} />{` ${progress}% `}
+        <p className="buttons">
+          <label htmlFor="progress">Progress</label>
+          <progress id="progress" max="100" value={progress} />
+          <span>{`${progress}%`}</span>
           <button type="button" onClick={() => controller.current.abort()}>Cancel</button>
         </p>
       )}
@@ -82,14 +83,14 @@ export default function SimilarWeeks({ datasetId, money }) {
           <table>
             <caption>Most similar weeks</caption>
             <thead>
-              <tr><th>First week starts</th><th>Second week starts</th><th>{`Difference (${money.currency})`}</th></tr>
+              <tr><th>First week starts</th><th>Second week starts</th><th className="number">{`Difference (${money.currency})`}</th></tr>
             </thead>
             <tbody>
               {pairs.map((pair) => (
                 <tr key={`${pair.firstWeek} ${pair.secondWeek}`}>
                   <td>{pair.firstWeek}</td>
                   <td>{pair.secondWeek}</td>
-                  <td>{formatAmount(pair.difference * money.rate)}</td>
+                  <td className="number">{formatAmount(pair.difference * money.rate)}</td>
                 </tr>
               ))}
             </tbody>
@@ -102,16 +103,19 @@ export default function SimilarWeeks({ datasetId, money }) {
           <table>
             <caption>Measurements</caption>
             <thead>
-              <tr><th>Run</th><th>Version</th><th>Computation time</th><th>Total time</th><th>Longest pause</th></tr>
+              <tr>
+                <th>Run</th><th>Version</th><th className="number">Computation time</th>
+                <th className="number">Total time</th><th className="number">Longest pause</th>
+              </tr>
             </thead>
             <tbody>
               {runs.map((run, index) => (
                 <tr key={index}>
                   <td>{index + 1}</td>
                   <td>{VERSIONS[run.version].name}</td>
-                  <td>{seconds(run.computationMs)}</td>
-                  <td>{seconds(run.totalMs)}</td>
-                  <td>{seconds(run.longestPauseMs)}</td>
+                  <td className="number">{seconds(run.computationMs)}</td>
+                  <td className="number">{seconds(run.totalMs)}</td>
+                  <td className="number">{seconds(run.longestPauseMs)}</td>
                 </tr>
               ))}
             </tbody>

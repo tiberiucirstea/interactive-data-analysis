@@ -1,6 +1,6 @@
 # User interface
 
-> Status: **M1 draft** — screen sketches, to be reviewed by Tibi and Raluca.
+> Status: **M3** — all the screens are built. The sketches show the plan from M1, completed with the later decisions.
 > Based on the workflows in `docs/requirements.md`. Owner: Raluca.
 
 The sketches show what is on each screen and where, not the final look. All values are examples.
@@ -72,7 +72,7 @@ Analysts see only `ready` datasets (AC-1.1).
 │ [ Previous ]      Page 1 of 700                           [ Next ] │
 ├────────────────────────────────────────────────────────────────────┤
 │ Chart                                                              │
-│ Show [ Total amount v ]  by [ Month v ]  as [ Bars v ]             │
+│ Show [ Total amount v ]  by [ Month v ]  Draw as [ Bars v ]        │
 │                                                                    │
 │ Jan  ██████████                                                    │
 │ Feb  ███████                                                       │
@@ -173,5 +173,13 @@ Every screen that loads data has the following states:
 ## 8. Phone and desktop
 
 - **Desktop:** filters on one or two rows, as in the sketches.
-- **Phone:** filters and sections are stacked in one column; the sales table scrolls sideways
-  inside its own area.
+- **Phone:** filters and sections are stacked in one column; wide tables and charts scroll sideways
+  inside their own area.
+
+## 9. Look
+
+All the styles are in `client/src/styles.css`, as plain CSS, without a library. The colors are defined once, at the
+beginning of the file, and the charts use the same ones.
+
+- **Keyboard:** the element that has the focus always has a visible outline.
+- **Numbers** are aligned to the right, so they are easy to compare.

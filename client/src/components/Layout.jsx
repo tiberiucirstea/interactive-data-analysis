@@ -10,10 +10,10 @@ export default function Layout() {
       <header>
         <p>Interactive Data Analysis</p>
         <nav aria-label="Main menu">
-          <NavLink to="/datasets">Datasets</NavLink>{" | "}
-          <NavLink to="/analyses">My analyses</NavLink>{" | "}
-          {user.role === "admin" && <><NavLink to="/admin">Admin</NavLink>{" | "}</>}
-          <span>{user.displayName}</span>{" "}
+          <NavLink to="/datasets">Datasets</NavLink>
+          <NavLink to="/analyses">My analyses</NavLink>
+          {user.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
+          <span>{user.displayName}</span>
           <button type="button" onClick={logOut}>Log out</button>
         </nav>
       </header>

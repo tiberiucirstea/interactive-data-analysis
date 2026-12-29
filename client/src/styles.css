@@ -1,0 +1,385 @@
+/* The look of the whole application. The colors are defined once, here. */
+:root {
+  --accent: #a3245c;
+  --accent-dark: #7d1945;
+  --accent-light: #f7e6ed;
+  --text: #2a1f26;
+  --muted: #6b5a64;
+  --line: #e2d6dc;
+  --background: #fbf7f9;
+  --error: #9c1c1c;
+  --error-light: #fdeceb;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 16px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Frame: the menu and the page */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--accent-dark);
+  color: white;
+}
+
+header p {
+  margin: 0;
+  font-weight: 700;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+nav a {
+  padding: 0.25rem 0;
+  color: white;
+  text-decoration: none;
+}
+
+nav a:hover,
+nav a[aria-current="page"] {
+  box-shadow: 0 2px 0 white;
+}
+
+/* The name of the user */
+nav span {
+  margin-left: 0.75rem;
+  color: #efd3df;
+}
+
+header :focus-visible {
+  outline-color: white;
+}
+
+main {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 2rem;
+  margin-bottom: 1rem;
+}
+
+/* The parts of a page */
+.panel,
+main > section,
+main > form {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.login {
+  max-width: 26rem;
+  padding-top: 4rem;
+}
+
+.login input,
+.login button {
+  width: 100%;
+}
+
+/* Fields: the label is above its field, so they always stay together */
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.fields:last-child {
+  margin-bottom: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.login .field {
+  width: 100%;
+}
+
+label {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+input,
+select,
+button {
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid #8f7d87;
+  border-radius: 0.375rem;
+  background: white;
+  color: var(--text);
+  font: inherit;
+}
+
+button {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--accent-light);
+}
+
+button[type="submit"] {
+  background: var(--accent);
+  color: white;
+}
+
+button[type="submit"]:hover {
+  background: var(--accent-dark);
+}
+
+button:disabled,
+button:disabled:hover {
+  border-color: var(--line);
+  background: #f3eef1;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.buttons:last-child {
+  margin-bottom: 0;
+}
+
+.buttons .fields {
+  margin: 0;
+}
+
+/* An empty message takes no space between the buttons */
+.buttons > p:empty {
+  margin-left: -0.75rem;
+}
+
+.buttons > span,
+.buttons > label,
+.buttons > progress,
+.buttons > p {
+  align-self: center;
+}
+
+/* Tables: only the table scrolls when it is wider than the screen */
+.scroll-area {
+  overflow: auto;
+}
+
+.scroll-area + .scroll-area {
+  margin-top: 1.5rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-bottom: 0.5rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background: white;
+  box-shadow: 0 1px 0 #8f7d87;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+tbody tr:hover {
+  background: var(--background);
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Lists of datasets and of saved analyses */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  margin-bottom: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.list p {
+  margin: 0.25rem 0 0;
+}
+
+.list .buttons {
+  flex-basis: 100%;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.row > span:first-child {
+  flex: 1 1 12rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Messages */
+[role="status"] {
+  color: var(--muted);
+}
+
+p[role="status"]:empty {
+  margin: 0;
+}
+
+[role="alert"] {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--error);
+  border-radius: 0.375rem;
+  background: var(--error-light);
+  color: var(--error);
+}
+
+[role="alert"] p {
+  margin: 0 0 0.75rem;
+}
+
+/* Charts */
+.chart {
+  display: block;
+  width: 100%;
+  min-width: 31rem;
+  max-width: 50rem;
+  fill: var(--text);
+}
+
+.chart .mark {
+  fill: var(--accent);
+}
+
+.chart path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.chart .grid {
+  stroke: var(--line);
+}
+
+/* Similar weeks */
+.moving-dot {
+  position: relative;
+  max-width: 25rem;
+  height: 1.25rem;
+  border-radius: 0.625rem;
+  background: var(--line);
+}
+
+.moving-dot > div {
+  position: absolute;
+  top: 0.25rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+progress {
+  width: 12rem;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 40rem) {
+  main {
+    padding: 1rem;
+  }
+
+  .panel,
+  main > section,
+  main > form {
+    padding: 1rem;
+  }
+}
