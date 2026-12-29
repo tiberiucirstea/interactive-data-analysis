@@ -56,6 +56,15 @@ test("without any choice, the settings shown at the start are saved", async () =
   expect(sent()[0].config).toEqual({ filters: {}, indicator: "sum", groupBy: "month", chartType: "bar", currency: "RON" });
 });
 
+test("the message disappears when the settings change, because the new ones are not saved", async () => {
+  await openForm();
+  await userEvent.type(screen.getByLabelText("Name"), "Start");
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText(/was saved/)).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("City"), "Iași");
+  await waitFor(() => expect(screen.queryByText(/was saved/)).not.toBeInTheDocument());
+});
+
 test("a name the user already has is refused; the form stays open and another name works", async () => {
   let used = true;
   const sent = await openForm({

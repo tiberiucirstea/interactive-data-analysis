@@ -8,8 +8,9 @@ export default function SaveAnalysis({ datasetId, config }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [savedName, setSavedName] = useState(null);
+  const [saved, setSaved] = useState(null);
   const [error, setError] = useState(null);
+  const settings = JSON.stringify(config);
 
   function showForm(visible) {
     setOpen(visible);
@@ -25,7 +26,7 @@ export default function SaveAnalysis({ datasetId, config }) {
     try {
       const { data } = await authRequest("/api/analyses", { method: "POST", body: { name, datasetId, config } });
       showForm(false);
-      setSavedName(data.name);
+      setSaved({ name: data.name, settings });
     } catch (failure) {
       setError(failure);
     }
@@ -45,11 +46,12 @@ export default function SaveAnalysis({ datasetId, config }) {
           <button type="button" disabled={busy} onClick={() => showForm(false)}>Cancel</button>
         </form>
       ) : (
-        <button type="button" onClick={() => { showForm(true); setSavedName(null); }}>Save analysis</button>
+        <button type="button" onClick={() => { showForm(true); setSaved(null); }}>Save analysis</button>
       )}
       {error && <p role="alert">{error.message}</p>}
+      {/* Shown only while the page still has the settings that were saved. */}
       <p role="status">
-        {savedName && <>{`"${savedName}" was saved. `}<Link to="/analyses">Open My analyses</Link></>}
+        {saved?.settings === settings && <>{`"${saved.name}" was saved. `}<Link to="/analyses">Open My analyses</Link></>}
       </p>
     </>
   );
