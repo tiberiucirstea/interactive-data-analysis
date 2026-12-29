@@ -95,7 +95,8 @@ Analysts see only `ready` datasets (AC-1.1).
   The other groups are always drawn as bars.
 - If there are more than 20 products (or categories, or cities), the chart draws only the 20 largest
   values and a message says so. The table shows all of them.
-- **Save analysis** asks for a name and saves the filters and chart settings (AC-2.4).
+- **Save analysis** asks for a name and saves the filters, the chart settings and the currency (AC-2.4). The
+  form stays open until the server accepts the name; then a message links to My analyses.
 - **Export** downloads the chart result, not the list of sales (AC-3.1): all the values of the table, in the
   currency that is shown. The JSON file also has the filters and the exchange rate.
 - **Currency** changes all the amounts on the screen. The page shows the rate and its date.
