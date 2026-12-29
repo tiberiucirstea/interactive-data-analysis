@@ -45,7 +45,10 @@ Run `npm run build` again after changing the client, then restart the server. Wi
 npm test           # server tests
 npm run test:client # client tests
 npm run coverage   # server tests with the coverage report (statements and branches)
+npm run test:e2e   # end-to-end test in a real browser
 ```
+
+Before the first end-to-end test, install its browser once: `npx playwright install chromium`.
 
 ## Measurements
 

@@ -14,7 +14,7 @@ code they check. The codes AC and INV refer to `docs/requirements.md`.
 | Unit | Business rules and pure functions | `node:test` (server), Vitest (client) | Both |
 | Integration | API together with the database | `node:test`, temporary SQLite database | Tibi |
 | Component | React components, as the user sees them | Vitest, Testing Library | Raluca |
-| End-to-end | One complete workflow in a real browser | Playwright (proposed) | Raluca |
+| End-to-end | One complete workflow in a real browser | Playwright (`tests/e2e/`) | Raluca |
 | Load | Response times under load | k6 (`load/workload.js`, `npm run load`), see `docs/capacity.md` | Tibi |
 
 ## 2. Server tests
@@ -79,6 +79,9 @@ One complete analyst workflow, in a real browser, with the real server and a sma
 5. Open the saved analysis and check that the same settings are restored.
 6. Log out.
 
+The test is `tests/e2e/analyst.spec.js`. It starts its own server on port 3100 with 3,000 sales in memory, so the
+development database is not used.
+
 ## 6. Test data
 
 - Automated tests use small datasets and a temporary database, never the development database.
@@ -109,7 +112,7 @@ One complete analyst workflow, in a real browser, with the real server and a sma
 | `npm test` | Server tests | Available |
 | `npm run test:client` | Client tests | Available |
 | `npm run coverage` | Server tests with the coverage report | Available |
-| `npm run test:e2e` | End-to-end test | Planned, M3 |
+| `npm run test:e2e` | End-to-end test (builds the page first; needs `npx playwright install chromium` once) | Available |
 | `npm run load` | Load test (needs k6, about 7 minutes; not part of `npm test`) | Available |
 
 All tests must pass before a pull request is merged.
