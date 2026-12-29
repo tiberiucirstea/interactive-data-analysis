@@ -130,3 +130,4 @@ and prints a table of results. The workload and the results are described in [do
 - [Capacity](docs/capacity.md)
 - [DBP package](docs/packages/dbp.md)
 - [WRK package](docs/packages/wrk.md)
+- [AI usage](docs/ai-usage.md)
